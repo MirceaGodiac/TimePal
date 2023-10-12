@@ -1,0 +1,38 @@
+const db = SQLite.openDatabase('userDataDB4.db');
+
+const ShowTasks = () =>  {
+    return tasks.map((task: any, index: number) => {
+      return (
+        <View key={index} style = {styles.column}>
+          <TaskContainer timeInterval={'6.50'} message={task.name} status={-1} info={''} />
+        </View>
+      );
+    })
+  }
+
+const AddTasks = () => {
+    db.transaction((tx: any) => {
+      tx.executeSql('INSERT INTO tasks (task) values (?)', [text],
+        (txObj: any, resultSet: any) => {
+          let existingTasks: any[] = [...tasks];
+          existingTasks.push({ id: resultSet.insertId, name: text});
+          setTasks(existingTasks);
+        },
+        (txObj: any, error: any) => console.error(error)
+      );
+    });
+    console.log("Finished adding task");
+    console.log(tasks);
+  }
+
+  db.transaction(
+      tx => {
+        tx.executeSql('CREATE TABLE IF NOT EXISTS tasks (id integer PRIMARY KEY AUTOINCREMENT, task TEXT)')
+      }
+    );
+    
+    db.transaction((tx: any) => {
+      tx.executeSql('SELECT * FROM task', null, 
+        (txtObj: any, resultSet: any) => setTasks(resultSet.array)),
+        (txtObj: any, error: any) => console.error(error)
+    });

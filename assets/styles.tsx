@@ -1,0 +1,204 @@
+import { StyleSheet, Dimensions } from 'react-native';
+import colors from './colors';
+
+const screenHeight = Dimensions.get('window').height;
+const screenWidth = Dimensions.get('window').width;
+
+const styles = StyleSheet.create({
+    backGround: {
+      flex: 1,
+      backgroundColor: colors.primary,
+      justifyContent: 'space-between',
+      flexDirection: 'column',
+    },
+    startupBody: {
+
+      alignContent: 'flex-start',
+      flexDirection: 'column',
+      margin: 10,
+    },
+    weekdaysContainer:{
+      flexDirection: "row",
+      justifyContent: "space-around",
+      marginTop: screenHeight / 30,
+    },
+    weekdayContainer:{
+      width: screenWidth / 10,
+      height: screenWidth / 10,
+      borderRadius: screenWidth / 18,
+      backgroundColor: colors.primary,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    currentWeekdayContainer: {
+      width: screenWidth / 10,
+      height: screenWidth / 10,
+      borderRadius: screenWidth / 18,
+      backgroundColor: colors.accent,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    pastTaskContainer: {
+        backgroundColor: colors.pastTask,
+        height: screenHeight / 17,
+        margin: 10,
+        borderRadius: 10,
+        flexDirection: "row",
+        justifyContent: 'space-between',
+    },
+    curentTaskContainer: {
+        backgroundColor: colors.currentTask,
+        height: screenHeight / 13,
+        margin: 10,
+        borderRadius: 15,
+        flexDirection: "row",
+        justifyContent: 'space-between',
+    },
+    taskContainerTimeBox:{
+      marginLeft: screenWidth / 40,
+      justifyContent: 'center',
+      flexDirection: 'row'
+    },
+    taskContainerTextBox:{
+      marginLeft: screenWidth / 20,
+      justifyContent: 'flex-start',
+      flexDirection: 'row'
+    },
+    taskContainerStatusBox:{
+      marginHorizontal: screenWidth / 35,
+      justifyContent: 'space-between',
+      flexDirection: 'row',
+      alignItems: 'center'
+    },
+    blankSpace1: {
+      width: 3,
+      height: 9,
+    },
+    imageContainer: {
+      marginTop: screenHeight / 15,
+      height: 50,
+      width: screenWidth,
+      alignItems: 'center',
+      flexDirection:'row',
+      justifyContent: 'center',
+    },
+    imageContainer2: {
+      marginTop: screenHeight / 8,
+      marginBottom: screenHeight / 15,
+      width: screenWidth,
+      alignItems: 'center',
+      flexDirection:'row',
+      justifyContent: 'center',
+    },
+    imageStyle: {
+      borderRadius: 20,
+      width: screenWidth / 4,
+      height: screenWidth / 4,
+      
+    },
+    imageStyle2: {
+      borderRadius: 10,
+      width: screenWidth / 2,
+      height: screenWidth / 2,
+      
+    },
+    bottomNavigationBar: {
+      backgroundColor: colors.bottomNavigationBar,
+        height: screenHeight / 13,
+        marginHorizontal: 10,
+        marginBottom: 10,
+        borderRadius: 20,
+        flexDirection: "row",
+        justifyContent: 'space-around',
+        alignItems: 'center'
+    },
+    plusCircle: {
+      backgroundColor: colors.bottomNavigationBar,
+      width: screenWidth / 5,
+      height: screenWidth / 5,
+      borderRadius: screenWidth / 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: screenWidth / 12,
+    },
+    rowStyle: {
+      flexDirection: 'row',
+      alignContent: 'flex-start',
+    },
+    getStartedButton:{
+      backgroundColor: colors.accent,
+      justifyContent: 'center',
+      alignItems: 'center',
+      alignSelf: 'center',
+      width: screenWidth / (3 / 2),
+      height: screenWidth / 8,
+      borderRadius: screenWidth / 20,
+      marginBottom: screenHeight / 20,
+    },
+    inputStyle: {
+      height: 60,
+      margin: 0,
+      padding: 10,
+      backgroundColor: colors.bottomNavigationBar,
+      borderRadius: 10,
+      color: colors.white,
+    },
+    quoteBox: {
+      marginVertical: screenHeight * (1 / 4),
+      marginHorizontal: 10,
+      height: screenHeight * (1 / 6),
+      backgroundColor: colors.bottomNavigationBar,
+      borderRadius: 20,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    blankSpace10: {
+      height: screenHeight / 20,
+      width: screenWidth / 20,
+    },
+    newTaskInputStyle: {
+      height: 60,
+      marginHorizontal: 15,
+      padding: 10,
+      backgroundColor: colors.bottomNavigationBar,
+      borderRadius: 10,
+      color: colors.white,
+    },
+    newTaskButton: {
+      backgroundColor: colors.accent,
+      justifyContent: 'center',
+      alignItems: 'center',
+      alignSelf: 'center',
+      width: screenWidth / (3 / 2),
+      height: screenWidth / 10,
+      borderRadius: screenWidth / 20,
+      marginBottom: screenHeight / 20,
+    },
+    column: {
+      justifyContent: 'space-between',
+      flexDirection: 'column',
+    },
+    repeatButton: {
+      flex: 4,
+      backgroundColor: colors.bottomNavigationBar,
+      margin: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 10,
+    },
+    newTaskSelectTimeButton: {
+      flex: 4,
+      marginHorizontal: 15,
+      padding: 10,
+      backgroundColor: colors.bottomNavigationBar,
+      borderRadius: 10,
+      color: colors.white,
+    },
+    dropdownStyle: {
+      marginHorizontal: 20,
+      backgroundColor: colors.bottomNavigationBar,
+      color: colors.white
+    }
+  });
+
+export default styles;

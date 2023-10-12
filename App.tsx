@@ -1,20 +1,22 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { View, Text } from 'react-native';
+import styles from './assets/styles';
+import React, { useEffect, useState } from 'react';
+import AuthPage from './assets/screens/AuthPage';
+import * as SQLite from 'expo-sqlite';
+import textStyles from './assets/textstyles';
+import { useGlobalUserDataContext, GlobalUserDataContext } from './assets/screens/MyGlobalContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function App() {
-  return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+  // Uncomment this ONLY when you want to change the whole storage architecture. IT ERASES ALL STORAGE ON DEVICE
+  //AsyncStorage.clear();
+  const { isLoggedIn, setIsLoggedIn,name, setName, setTasks,tasks, currentScreen, setCurrentScreen} = useGlobalUserDataContext();
+  return(
+    <GlobalUserDataContext.Provider value={{tasks, setTasks, isLoggedIn, setIsLoggedIn, name, setName, currentScreen, setCurrentScreen}}>
+      <View style ={styles.backGround}>
+        <AuthPage />
+      </View>
+    </GlobalUserDataContext.Provider>
+    
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
