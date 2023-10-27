@@ -9,7 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function App() {
   // Uncomment this ONLY when you want to change the whole storage architecture. IT ERASES ALL STORAGE ON DEVICE
-  //AsyncStorage.clear();
+  // AsyncStorage.clear();
   const { isLoggedIn, setIsLoggedIn,name, setName, setTasks,tasks, currentScreen, setCurrentScreen} = useGlobalUserDataContext();
   return(
     <GlobalUserDataContext.Provider value={{tasks, setTasks, isLoggedIn, setIsLoggedIn, name, setName, currentScreen, setCurrentScreen}}>

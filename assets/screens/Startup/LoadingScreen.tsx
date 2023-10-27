@@ -61,18 +61,13 @@ export default function LoadingScreen()
 
   
   const loadTasks = async () => {
-    // the tasks of today 🐭 (by date)
-    const _validTasks = [{}];
-
-    // task creation/extraction protocol
-    
     try{
         // create a new JSON object for tasks
-    
         await AsyncStorage.setItem('@Tasks', '[]');
-        
-        
-      
+
+        // create a new number which will be the key for tasks
+        // this is beneficial for deleting tasks fastar 💨
+        await AsyncStorage.setItem('@CurrentKey', '0');     
     } catch(error)
     {
       console.error(error);

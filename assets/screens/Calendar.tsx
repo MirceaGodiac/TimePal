@@ -1,16 +1,13 @@
-import { Text, View, ScrollView, Image, Button, TouchableWithoutFeedback } from 'react-native';
+import { Text, View, Image, TouchableWithoutFeedback } from 'react-native';
 import styles from '../styles';
 import textStyles from '../textstyles';
-import { ReactNode, useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import React from 'react';
-import { useFonts } from 'expo-font';
-import * as SplashScreen from 'expo-splash-screen';
 import {Calendar, LocaleConfig} from 'react-native-calendars';
 import colors from '../colors';
-import { useGlobalUserDataContext } from './MyGlobalContext';
-import { NavigationContainer } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TaskContainer } from '../taskContainers';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 
 const months: string[] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -109,12 +106,14 @@ export default function CalendarPage() {
         else
         {
           return (
+            <GestureHandlerRootView>
             <View key={index} style = {styles.column}>
-              <TaskContainer message={tasks[index].taskName} info={""} status= {-1} timeInterval={tasks[index].taskTime} key={index}/>
+              <TaskContainer message={tasks[index].taskName} info={tasks[index].taskDescription} status= {-1} timeInterval={tasks[index].taskTime} taskKey={tasks[index].key}/>
             </View>
+            </GestureHandlerRootView>
           )
         }
-        
+
       }
       )
     }

@@ -11,6 +11,7 @@ import * as SQLite from 'expo-sqlite';
 import { useGlobalUserDataContext } from './MyGlobalContext';
 import colors from '../colors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 const d = new Date();
 
@@ -48,6 +49,7 @@ export default function HomeScreen() {
       }
       
     });
+    today_tasks.sort((a, b) => new Date(a.taskTime).getHours() - new Date(b.taskTime).getHours())
     
     setTasks(today_tasks);
     
@@ -71,9 +73,12 @@ export default function HomeScreen() {
       else
       {
         return (
-          <View key={index} style = {styles.column}>
-            <TaskContainer message={tasks[index].taskName} info={""} status= {-1} timeInterval={tasks[index].taskTime} key={index}/>
-          </View>
+          <GestureHandlerRootView>
+            <View key={index} style = {styles.column}>
+              <TaskContainer message={tasks[index].taskName} info={tasks[index].taskDescription} status= {-1} timeInterval={tasks[index].taskTime} taskKey={tasks[index].key}/>
+            </View>
+          </GestureHandlerRootView>
+          
         )
       }
       

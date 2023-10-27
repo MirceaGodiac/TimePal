@@ -12,18 +12,21 @@ import { MultipleSelectList, SelectList } from 'react-native-dropdown-select-lis
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import * as PushNotifications from '../pushnotifications'
+
 export default function NewTaskPage() {
   
   // a global hook for screens (to automatically go to home screen when task is submitted)
   const { currentScreen, setCurrentScreen } = useGlobalUserDataContext();
 
   // just the task title text controller
-  const [text, onChangeText] = React.useState('');
-  // gonna delete
-  const [timetext, onChangeTimeText] = React.useState('');
+  const [text, onChangeText] = useState('');
+
+  // the task description text controller
+  const [descriptionText, setDescriptionText] = useState('');
 
   // a boolean to indicate wether the user wants to make a recurrent task or a non recurrent one
-  const [repeat, changeRepeat] = React.useState(true);
+  const [repeat, changeRepeat] = useState(true);
 
   // reference to global tasks list
   const [ tasks, setTasks ] = useState();
@@ -32,7 +35,7 @@ export default function NewTaskPage() {
   const [time, setTime] = useState(new Date());
 
   // for the days selected list
-  const [selectedDays, setSelectedDays] = React.useState([]);
+  const [selectedDays, setSelectedDays] = useState([]);
 
   const [repeatEvery, setRepeatEvery] = useState(0);
 
@@ -91,7 +94,7 @@ export default function NewTaskPage() {
     {key:'9', value:'A year', nrOfWeeks: 52},
   ]
 
-  const addTask = async (tasksList: Array<{taskName: string, taskTime: string}>) => {
+  const addTask = async (tasksList: Array<{taskName: string, taskTime: string, taskDescription: string, key: number}>) => {
     let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
     let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
     
@@ -100,6 +103,8 @@ export default function NewTaskPage() {
       {
         taskName: task.taskName,
         taskTime: task.taskTime,
+        taskDescription: task.taskDescription,
+        key: task.key
       }
     )
     });
@@ -111,18 +116,11 @@ export default function NewTaskPage() {
     setCurrentScreen(0);
   }
 
-  function cloneMessage(servermessage: any): any {
-    var clone: any = {};
-    for (var key in servermessage) {
-        if (servermessage.hasOwnProperty(key))
-            clone[key] = servermessage[key];
-    }
-    return clone;
-  }
+  
   
 
   const scheduleTasks = async () => {
-    
+    let current_key = Number(await AsyncStorage.getItem('@CurrentKey'));
     // first, get today's date
     const today_date = new Date();
     const sunday_date = new Date(today_date);
@@ -138,7 +136,7 @@ export default function NewTaskPage() {
     // then, cycle weeks until we get to the desired end spot
     for(var i = 0; i < repeat3[repeatFor - 1].nrOfWeeks; i += repeat2[repeatEvery - 1].key)
     {
-      const tasksList = new Array<{taskName: string, taskTime: string}>;
+      const tasksList = new Array<{taskName: string, taskTime: string, taskDescription: string, key: number}>;
       // we already have a list of date values, so we'll just do a foreach and create a task for each one
 
       // set the day to next sunday (except if its the first week being scheduled) and skip weeks (if it is selected)
@@ -157,33 +155,42 @@ export default function NewTaskPage() {
       // set it back to sunday
       sunday_date.setDate(sunday_date.getDate() - 1);
       
-      await selectedDays.forEach(day => {
+      
+      
+      selectedDays.forEach(async day => {
 
         // get a Date() object for the given date of the week
-        while(sunday_date.getDay() != day)
-        {
+        while (sunday_date.getDay() != day) {
           sunday_date.setDate(sunday_date.getDate() + 1);
-          
+
         }
-        
+
         // set the time to the selected one
         sunday_date.setHours(time.getHours());
         sunday_date.setMinutes(time.getMinutes());
-        
+
         // Alright, we have a date for a task, yaay!
         // then, create the task!
-        
         // ima log it for now cuz I gotta make sure it work
-
-        console.log("added task: " + text + " on time: " + sunday_date.getFullYear() + " / " + sunday_date.getDate() + " / " + days[sunday_date.getDay()].value)
+        console.log("added task: " + text + " on time: " + sunday_date.getFullYear() + " / " + sunday_date.getDate() + " / " + days[sunday_date.getDay()].value);
         // then, finally, add the task to the memory!!!!!
-        
-        tasksList.push({taskName: text, taskTime: sunday_date.toString()});
+        tasksList.push({ taskName: text, taskTime: sunday_date.toString(), taskDescription: descriptionText, key: current_key });
+
+        // Oh and schedule a notification for the task
+        // Please work...
+        PushNotifications.schedulePushNotification("TimePal", "In 15 minutes: " + text, sunday_date);
+
         console.log(tasksList);
       });
       await addTask(tasksList);
+      // DONNEEE!
+
+      //Now, set the key +1 for next tasks
+
+      
+
     }
-    
+    await AsyncStorage.setItem("@CurrentKey", (current_key + 1).toString());
   }
 
   return (
@@ -209,6 +216,16 @@ export default function NewTaskPage() {
         onChangeText={onChangeText}
       />
       <View style={styles.blankSpace1} />
+      <TextInput
+        style={styles.newTaskInputStyle}
+        cursorColor={colors.white}
+        placeholder="Give a short description to your task (or don't)"
+        placeholderTextColor={colors.white}
+        keyboardType="default"
+        selectionColor={colors.white}
+        value={descriptionText}
+        onChangeText={setDescriptionText}
+      />
       <View style={styles.blankSpace1} />
 
       <View>
@@ -310,7 +327,7 @@ export default function NewTaskPage() {
       <TouchableWithoutFeedback onPress={scheduleTasks}>
         <View style={styles.newTaskButton}> 
           <Text style={textStyles.startupButtonTextStyle}>
-            Go!!!!
+            Create Task
           </Text>  
         </View>
       </TouchableWithoutFeedback>

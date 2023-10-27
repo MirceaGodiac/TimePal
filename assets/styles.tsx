@@ -39,36 +39,81 @@ const styles = StyleSheet.create({
       alignItems: "center",
     },
     pastTaskContainer: {
-        backgroundColor: colors.pastTask,
-        height: screenHeight / 17,
-        margin: 10,
-        borderRadius: 10,
-        flexDirection: "row",
-        justifyContent: 'space-between',
+      height: screenHeight / 13,
+      margin: 10,
+    },
+    pastTaskWidgetStyle: {
+      backgroundColor: colors.pastTask,
+      height: screenHeight / 13,
+      borderRadius: 10,
+    },
+    leftRescheduleButtonStyle: {
+      width: screenWidth / 8,
+      height: screenWidth / 8,
+      borderRadius: 10,
+      backgroundColor: colors.accent,
+      position: 'absolute',
+      right: '3%',
+      alignItems: 'center',
+      justifyContent: 'center',
+      alignSelf: 'center',
+      marginVertical: 5,
+    },
+    leftRescheduleButtonStyle2: {
+      width: screenWidth / 8,
+      height: screenWidth / 8,
+      borderRadius: 10,
+      backgroundColor: colors.accent,
+      justifyContent: 'center',
+      position: 'absolute',
+      right: '20%',
+      alignItems: 'center',
+      marginVertical: 5,
+    },
+    
+    rightRescheduleButtonStyle: {
+      width: screenWidth / 8,
+      height: screenWidth / 8,
+      borderRadius: 10,
+      backgroundColor: colors.accent,
+      justifyContent: 'center',
+      position: 'absolute',
+      left: '3%',
+      alignItems: 'center',
+      marginVertical: 5,
+    },
+    rightRescheduleButtonStyle2: {
+      width: screenWidth / 8,
+      height: screenWidth / 8,
+      borderRadius: 10,
+      backgroundColor: colors.accent,
+      justifyContent: 'center',
+      position: 'absolute',
+      left: '20%',
+      alignItems: 'center',
+      marginVertical: 5,
     },
     curentTaskContainer: {
         backgroundColor: colors.currentTask,
-        height: screenHeight / 13,
+        height: screenHeight / 10,
         margin: 10,
         borderRadius: 15,
         flexDirection: "row",
         justifyContent: 'space-between',
+        marginVertical: 5,
     },
     taskContainerTimeBox:{
       marginLeft: screenWidth / 40,
-      justifyContent: 'center',
-      flexDirection: 'row'
+      alignSelf: 'center'
     },
     taskContainerTextBox:{
       marginLeft: screenWidth / 20,
-      justifyContent: 'flex-start',
-      flexDirection: 'row'
+      alignSelf: 'center'
     },
     taskContainerStatusBox:{
       marginHorizontal: screenWidth / 35,
-      justifyContent: 'space-between',
-      flexDirection: 'row',
-      alignItems: 'center'
+      alignSelf: 'center',
+      flexDirection: 'row'
     },
     blankSpace1: {
       width: 3,
@@ -198,7 +243,11 @@ const styles = StyleSheet.create({
       marginHorizontal: 20,
       backgroundColor: colors.bottomNavigationBar,
       color: colors.white
-    }
+    },
+    row: {
+      flexDirection: "row",
+      justifyContent: 'space-between',
+    },
   });
 
 export default styles;
