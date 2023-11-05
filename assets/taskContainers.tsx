@@ -21,6 +21,7 @@ type taskContainerBoxProps = {
     info: string,
     status: number, // -1 -> due, 0 -> current, 1 -> past 
     taskKey: number,
+    //onTap: Function
   }
 
   export const CurrentTaskContainer: React.FC<taskContainerBoxProps> = ({timeInterval, message, info, status}) => {
@@ -103,13 +104,14 @@ type taskContainerBoxProps = {
       console.log("task key: " + taskKey);
       let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
       let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
-      tasksJSON.forEach((task: any) => {
-        if(task.key == taskKey)
+      console.log(tasksJSON);
+      for(let i = 0; i < tasksJSON.length; i += 1)
+      {
+        if(tasksJSON[i].key == taskKey)
         {
-          let index : number = tasksJSON.indexOf(task, 0);
-          tasksJSON.splice(index, 1);
+          tasksJSON.splice(i, 1);
         }
-      });
+      }
       console.log(tasksJSON);
       await AsyncStorage.setItem("@Tasks", JSON.stringify(tasksJSON));
     }
@@ -122,7 +124,7 @@ type taskContainerBoxProps = {
         
         if(task.key == taskKey && task.taskTime == taskDate)
         {
-          let index : number = tasksJSON.indexOf(task, 0);
+          let index : number = tasksJSON.indexOf(task, 1);
           tasksJSON.splice(index, 1);
         }
       });
@@ -181,13 +183,16 @@ type taskContainerBoxProps = {
           <FontAwesome name="trash-o" size={24} color="black" />
         </View>
         </TouchableWithoutFeedback>
-        
-        <View style={styles.rightRescheduleButtonStyle}>
-          <Feather name="edit-3" size={24} color="black" />
-        </View>
+        <TouchableWithoutFeedback>
+          <View style={styles.rightRescheduleButtonStyle}>
+            <Feather name="edit-3" size={24} color="black" />
+          </View>
+        </TouchableWithoutFeedback>
+        <TouchableWithoutFeedback>
         <View style={styles.leftRescheduleButtonStyle2}>
           <Feather name="edit-3" size={24} color="black" />
         </View>
+        </TouchableWithoutFeedback>
         <TouchableWithoutFeedback onPress={showAlert}>
         <View style={styles.rightRescheduleButtonStyle2}>
           <FontAwesome name="trash-o" size={24} color="black" />

@@ -29,14 +29,16 @@ const styles = StyleSheet.create({
       backgroundColor: colors.primary,
       justifyContent: "center",
       alignItems: "center",
+      flexDirection: 'column'
     },
     currentWeekdayContainer: {
-      width: screenWidth / 10,
-      height: screenWidth / 10,
+      width: screenWidth / 8,
+      height: screenWidth / 8,
       borderRadius: screenWidth / 18,
       backgroundColor: colors.accent,
       justifyContent: "center",
       alignItems: "center",
+      flexDirection: 'column'
     },
     pastTaskContainer: {
       height: screenHeight / 13,
@@ -216,12 +218,13 @@ const styles = StyleSheet.create({
       alignSelf: 'center',
       width: screenWidth / (3 / 2),
       height: screenWidth / 10,
-      borderRadius: screenWidth / 20,
+      borderRadius: 10,
       marginBottom: screenHeight / 20,
     },
     column: {
       justifyContent: 'space-between',
       flexDirection: 'column',
+      
     },
     repeatButton: {
       flex: 4,
@@ -233,21 +236,82 @@ const styles = StyleSheet.create({
     },
     newTaskSelectTimeButton: {
       flex: 4,
-      marginHorizontal: 15,
+      marginHorizontal: 5,
       padding: 10,
-      backgroundColor: colors.bottomNavigationBar,
-      borderRadius: 10,
-      color: colors.white,
+      justifyContent: 'space-around',
+      flexDirection: 'row',
     },
     dropdownStyle: {
-      marginHorizontal: 20,
       backgroundColor: colors.bottomNavigationBar,
-      color: colors.white
+      color: colors.white,
+      width: screenWidth / 2
     },
     row: {
       flexDirection: "row",
       justifyContent: 'space-between',
     },
+
+    repeatButtonsContainer: {
+      flex: 4,
+      flexDirection: "row",
+      justifyContent: 'space-around',
+      marginHorizontal: 20,
+      marginTop: 25,
+      padding: 8,
+      backgroundColor: colors.bottomNavigationBar,
+      alignItems: 'center',
+      borderRadius: 30
+    },
+    repeatWidgetButtonStyle: {
+      height: screenWidth / 10,
+      width: screenWidth / (2.5),
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 20
+    },
+    taskDetailsBox: {
+      marginHorizontal: 5,
+      flex: 4,
+      padding: 15,
+      backgroundColor: colors.bottomNavigationBar,
+      borderRadius: 15,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    taskTimeBox: {
+      flex: 5,
+      padding: 10,
+      backgroundColor: colors.bottomNavigationBar,
+      borderRadius: 15,
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'row'
+    },
+    taskDetailsHeader: {
+      height: 40,
+      marginTop: 50,
+      marginLeft: 20,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+    taskDetailsBody: {
+      flex: 2,
+      marginHorizontal: 10,
+      flexDirection: 'column',
+      alignItems: 'center'
+    },
+    taskDetailsTitleContainer: {
+      paddingHorizontal: 10,
+      paddingVertical: 20,
+      margin: 10,
+      borderRadius: 10,
+    },
+    taskDetailContainer: {
+      width: screenWidth,
+      paddingHorizontal: 20,
+      flexDirection: 'row',
+      justifyContent: 'flex-start',
+    }
   });
 
 export default styles;

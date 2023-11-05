@@ -8,8 +8,13 @@ const textStyles = StyleSheet.create({
     
     
     weekdayTextStyle: {
-        fontSize: 20,
-        fontWeight: '700',
+        fontSize: 18,
+        fontWeight: '400',
+        color: colors.white,
+    },
+    weekdayDateStyle: {
+        fontSize: 13,
+        fontWeight: '400',
         color: colors.white,
     },
     primaryTextStyle:{
@@ -26,6 +31,16 @@ const textStyles = StyleSheet.create({
         alignSelf: "flex-start",
         fontSize: 20,
         fontWeight: '300',
+        color: colors.white,
+        //fontFamily: 'Mont-light',
+    },
+    homeScreenSecondaryTextStyle: {
+        marginTop: screenHeight / 25,
+        marginLeft: screenWidth / 20,
+        marginBottom: screenHeight / 40,
+        alignSelf: "flex-start",
+        fontSize: 25,
+        fontWeight: '500',
         color: colors.white,
         //fontFamily: 'Mont-light',
     },

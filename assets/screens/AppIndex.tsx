@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import HomeScreen from './HomeScreen';
 import CalendarPage from './Calendar';
 import Friends from './FriendsScreen';
@@ -7,22 +7,36 @@ import NewTaskPage from './NewTaskPage';
 import { View, TouchableWithoutFeedback, Text} from 'react-native';
 import styles from '../styles';
 import { AntDesign } from '@expo/vector-icons';
-import { Ionicons } from '@expo/vector-icons';
+
 import colors from '../colors';
 import React from 'react';
 import { useGlobalUserDataContext, GlobalUserDataContext } from './MyGlobalContext';
+import * as Notifications from "expo-notifications";
+import OpenedByNotificationScreen from './OpenedNotificationScreen';
+import { Ionicons } from "@expo/vector-icons";
 
 export default function AppIndex() {
   
-  const {name, setName, setTasks,tasks, isLoggedIn, setIsLoggedIn, date, setDate } = useGlobalUserDataContext();
+  const {name, setName, setTasks,tasks, isLoggedIn, setIsLoggedIn} = useGlobalUserDataContext();
   const [currentScreen, setCurrentScreen] = useState(0);
 
-  return(
-    <GlobalUserDataContext.Provider value={{tasks, setTasks, isLoggedIn, setIsLoggedIn, name, setName, setCurrentScreen, currentScreen, date, setDate}}>
-      <View style={styles.backGround}>
+  const [ openedByNotification, setOpenedByNotification ] = useState(false);
+
+  const _setOpenedByNotification = () => {
+    setOpenedByNotification(!openedByNotification)
+  }
+
+  useEffect(() => {
+    const subscription = Notifications.addNotificationResponseReceivedListener(response => {
+      setOpenedByNotification(true);
+    });
+    return () => subscription.remove();
+  }, []);
+
+  return((!openedByNotification) ? 
+    <GlobalUserDataContext.Provider value={{tasks, setTasks, isLoggedIn, setIsLoggedIn, name, setName, setCurrentScreen, currentScreen}}>
       
-        
-        
+      <View style={styles.backGround}>  
         <View style={styles.backGround}>
           <View>
             {
@@ -72,7 +86,18 @@ export default function AppIndex() {
 
       </View>
     
-    </GlobalUserDataContext.Provider>
+    </GlobalUserDataContext.Provider> :
+    <View style = {styles.backGround}>
+      <TouchableWithoutFeedback onPress={_setOpenedByNotification}>
+        <View style={styles.taskDetailsHeader}>
+        <Ionicons name='chevron-back' size={30} color={colors.accent} />
+      </View>
+      </TouchableWithoutFeedback>
+      
+      <OpenedByNotificationScreen />
+    </View> 
+    
+      
     
     
   );

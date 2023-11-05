@@ -1,4 +1,4 @@
-import { Text, View, ScrollView, Image, TextInput, TouchableWithoutFeedback } from 'react-native';
+import { Text, View, ScrollView, Image, TextInput, TouchableWithoutFeedback, PushNotificationIOS } from 'react-native';
 import styles from '../styles';
 import textStyles from '../textstyles';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
@@ -12,6 +12,10 @@ import { useGlobalUserDataContext } from './MyGlobalContext';
 import colors from '../colors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import * as Device from "expo-device";
+import * as Notifications from "expo-notifications";
+import OpenedByNotificationScreen from './OpenedNotificationScreen';
+import EditTaskScreen from './EditTask';
 
 const d = new Date();
 
@@ -25,6 +29,31 @@ export default function HomeScreen() {
   const [ date, setDate ] = useState(new Date().toString());
   const [ tasks, setTasks ] = useState<any[]>([]);
   const [ isLoading, setIsLoading] = useState(true);
+
+  const [ showDetails, setShowDetails ] = useState(false);
+  
+  const _setShowDetails = () =>  {
+    setShowDetails(!showDetails);
+  }  
+
+  let date_temp = new Date();
+  let currentWeekday = date_temp.getDay();
+
+  let weekdays = [];
+
+  for(let i = currentWeekday; i >= 0; i--)
+  {
+    weekdays[i] = date_temp.getDate();
+    date_temp.setDate(date_temp.getDate() - 1);
+  }
+
+  date_temp = new Date();
+
+  for(let i = currentWeekday; i < 7; i++)
+  {
+    weekdays[i] = date_temp.getDate();
+    date_temp.setDate(date_temp.getDate() + 1);
+  }
 
   const extractTasks = async () => {
 
@@ -49,7 +78,7 @@ export default function HomeScreen() {
       }
       
     });
-    today_tasks.sort((a, b) => new Date(a.taskTime).getHours() - new Date(b.taskTime).getHours())
+    today_tasks.sort((a, b) => (new Date(a.taskTime).getHours() - new Date(b.taskTime).getHours()) && new Date(a.taskTime).getMinutes() - new Date(b.taskTime).getMinutes());
     
     setTasks(today_tasks);
     
@@ -75,7 +104,7 @@ export default function HomeScreen() {
         return (
           <GestureHandlerRootView>
             <View key={index} style = {styles.column}>
-              <TaskContainer message={tasks[index].taskName} info={tasks[index].taskDescription} status= {-1} timeInterval={tasks[index].taskTime} taskKey={tasks[index].key}/>
+              <TaskContainer message={tasks[index].taskName} info={tasks[index].taskDescription} status= {-1} timeInterval={tasks[index].taskTime} taskKey={tasks[index].key} />
             </View>
           </GestureHandlerRootView>
           
@@ -86,9 +115,9 @@ export default function HomeScreen() {
     )
   }
 
-  
 
   return (
+    
     <View>
 
       <View style={styles.imageContainer}>
@@ -98,37 +127,38 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.weekdaysContainer}>
-        <CircularWeekdayContainer weekdayID={1} weekdayText={"M"} onTap={(() => {
-          
-          
-        })}/>
-        <CircularWeekdayContainer weekdayID={2} weekdayText={"T"} onTap={(() => {
+        <CircularWeekdayContainer weekdayID={0} weekdayText={"Sun"} weekdayDate={weekdays[0]} onTap={(() => {
           
         })}/>
-        <CircularWeekdayContainer weekdayID={3} weekdayText={"W"} onTap={(() => {
+        <CircularWeekdayContainer weekdayID={1} weekdayText={"Mon"}  weekdayDate={weekdays[1]} onTap={(() => {
           
         })}/>
-        <CircularWeekdayContainer weekdayID={4} weekdayText={"T"} onTap={(() => {
+        <CircularWeekdayContainer weekdayID={2} weekdayText={"Tue"} weekdayDate={weekdays[2]} onTap={(() => {
           
         })}/>
-        <CircularWeekdayContainer weekdayID={5} weekdayText={"F"} onTap={(() => {
+        <CircularWeekdayContainer weekdayID={3} weekdayText={"Wed"} weekdayDate={weekdays[3]} onTap={(() => {
+          
+        })}/>
+        <CircularWeekdayContainer weekdayID={4} weekdayText={"Thu"} weekdayDate={weekdays[4]} onTap={(() => {
+          
+        })}/>
+        <CircularWeekdayContainer weekdayID={5} weekdayText={"Fri"} weekdayDate={weekdays[5]} onTap={(() => {
           
         })}/>
         
-        <CircularWeekdayContainer weekdayID={6} weekdayText={"S"} onTap={(() => {
+        <CircularWeekdayContainer weekdayID={6} weekdayText={"Sat"} weekdayDate={weekdays[6]} onTap={(() => {
           
         })}/>
-        <CircularWeekdayContainer weekdayID={0} weekdayText={"S"} onTap={(() => {
-          
-        })}/>
+        
       </View>
 
-      <Text style={textStyles.secondaryTextStyle}>Today, {month} {_date}</Text>
+      <Text style={textStyles.homeScreenSecondaryTextStyle}>Today, {month} {_date}</Text>
 
       <ScrollView>
         {ShowTasks()}
       </ScrollView>
     </View>
+    
   );
 }
 

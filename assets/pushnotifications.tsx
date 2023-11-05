@@ -12,34 +12,11 @@ export interface PushNotificationState {
 }
 
 
-const get_week = (task_date: Date) =>  { 
-    // Create a copy of this date object  
-    const target: Date = new Date(task_date);  
-  
-    // ISO week date weeks start on monday, so correct the day number  
-    const dayNr: number = (task_date.getDay() + 6) % 7;  
-  
-    // Set the target to the thursday of this week so the  
-    // target date is in the right year  
-    target.setDate(target.getDate() - dayNr + 3);  
-  
-    // ISO 8601 states that week 1 is the week with january 4th in it  
-    const jan4: Date = new Date(target.getFullYear(), 0, 4);  
-  
-    // Number of days between target date and january 4th  
-    const dayDiff: number = (target.getMilliseconds() - jan4.getMilliseconds()) / 86400000;    
-  
-    if(new Date(target.getFullYear(), 0, 1).getDay() < 5) {
-      // Calculate week number: Week 1 (january 4th) plus the    
-      // number of weeks between target date and january 4th    
-      return 1 + Math.ceil(dayDiff / 7);    
-    }
-    else {  // jan 4th is on the next week (so next week is week 1)
-      return Math.ceil(dayDiff / 7); 
-    }
-  };
 
 export const usePushNotifications = (): PushNotificationState => {
+    
+    
+
     Notifications.setNotificationHandler({
         handleNotification: async() => ({
             shouldPlaySound: true,
@@ -58,6 +35,11 @@ export const usePushNotifications = (): PushNotificationState => {
 
     const notificationListener = useRef<Notifications.Subscription>();
     const responceListener = useRef<Notifications.Subscription>();
+    
+    Notifications.addNotificationResponseReceivedListener(response => {
+        console.log(response.notification.request.content.body + " <-");
+    });
+    
 
     async function registerforPushNotificationsAsync() {
         let token;
@@ -101,16 +83,17 @@ export const usePushNotifications = (): PushNotificationState => {
 }
 
 export function schedulePushNotification(className: string, type: string, time: Date, ) {
-    //time.setMinutes(time.getMinutes() - 15);
+    time.setMinutes(time.getMinutes() - 15);
     time.setSeconds(0);
+    // YAAA
     Notifications.scheduleNotificationAsync({   
         content: {
         title: className,
-        body: type
+        body: type,
         },
         trigger: {
             channelId: 'default',
-            date: time
+            date: time,
         },
     });
 }

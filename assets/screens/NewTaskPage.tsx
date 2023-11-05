@@ -1,4 +1,4 @@
-import { Text, View, ScrollView, Image, TextInput, TouchableWithoutFeedback } from 'react-native';
+import { Text, View, ScrollView, Image, TextInput, TouchableWithoutFeedback, Dimensions } from 'react-native';
 import styles from '../styles';
 import textStyles from '../textstyles';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
@@ -14,6 +14,21 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import * as PushNotifications from '../pushnotifications'
 
+import { MaterialIcons } from '@expo/vector-icons';
+
+import { Entypo } from '@expo/vector-icons';
+
+import { FontAwesome5 } from '@expo/vector-icons';
+
+import { AntDesign } from "@expo/vector-icons";
+
+import { Ionicons } from "@expo/vector-icons";
+
+import { Feather } from "@expo/vector-icons";
+
+const screenHeight = Dimensions.get('window').height;
+const screenWidth = Dimensions.get('window').width;
+
 export default function NewTaskPage() {
   
   // a global hook for screens (to automatically go to home screen when task is submitted)
@@ -26,7 +41,7 @@ export default function NewTaskPage() {
   const [descriptionText, setDescriptionText] = useState('');
 
   // a boolean to indicate wether the user wants to make a recurrent task or a non recurrent one
-  const [repeat, changeRepeat] = useState(true);
+  const [repeat, changeRepeat] = useState(false);
 
   // reference to global tasks list
   const [ tasks, setTasks ] = useState();
@@ -41,17 +56,16 @@ export default function NewTaskPage() {
 
   const [repeatFor, setRepeatFor] = useState(0);
 
+  const [addDescription, setAddDescription] = useState(false);
 
   // i dont think i need to comment for this but i think its self explanatory by the title of the hook name
   const [showTimePicker, setShowTimePicker] = useState(false);
-
-  
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
   const onChangeTime = (e: any, selectedTime: any) =>
   {
     setTime(selectedTime);
     setShowTimePicker(false);
-    console.log(time.getHours() + ":" + time.getMinutes());
   }
 
   const _changeRepeat = () => {
@@ -60,6 +74,9 @@ export default function NewTaskPage() {
 
   const _showTimePicker = () => {
     setShowTimePicker(true);
+  }
+  const _setAddDescription = () => {
+    setAddDescription(!addDescription);
   }
 
   const days = [
@@ -70,8 +87,6 @@ export default function NewTaskPage() {
     {key: 4 , value:'Thursday'},
     {key: 5 , value:'Friday'},
     {key: 6 , value:'Saturday'},
-    
-    
   ]
 
   const repeat2 = [
@@ -120,6 +135,15 @@ export default function NewTaskPage() {
   
 
   const scheduleTasks = async () => {
+    if(text == "") {
+      alert('Please give a name for your task, it really wants one!');
+      return;
+    }
+    if(selectedDays.length == 0)
+    {
+      alert('Please choose when this task will happen ;)');
+      return;
+    }
     let current_key = Number(await AsyncStorage.getItem('@CurrentKey'));
     // first, get today's date
     const today_date = new Date();
@@ -178,6 +202,7 @@ export default function NewTaskPage() {
 
         // Oh and schedule a notification for the task
         // Please work...
+        console.log(sunday_date);
         PushNotifications.schedulePushNotification("TimePal", "In 15 minutes: " + text, sunday_date);
 
         console.log(tasksList);
@@ -186,62 +211,93 @@ export default function NewTaskPage() {
       // DONNEEE!
 
       //Now, set the key +1 for next tasks
-
-      
-
     }
     await AsyncStorage.setItem("@CurrentKey", (current_key + 1).toString());
   }
-
   return (
     <View>
       <ScrollView>
       <View style={styles.imageContainer}>
         <Image source={require('../logo.jpeg')} style={styles.imageStyle} />
         <View style={styles.blankSpace1}></View>
+        
       </View>
-      <View style = {styles.blankSpace10} />
-      <Text style={textStyles.primaryTextStyle}>New Task</Text>
+      <View>
+        {
+          (repeat) ? 
+            <View style = {styles.repeatButtonsContainer}>
+              <TouchableWithoutFeedback onPress={_changeRepeat}>
+                <View style = {[styles.repeatWidgetButtonStyle, {
+                    backgroundColor: colors.bottomNavigationBar,
+                    borderTopLeftRadius: 10,
+                    borderBottomLeftRadius: 10,  
+                  }]}>
+                <Text style = {{fontSize: 15, fontWeight: '300', color: colors.white, alignSelf: 'center'}}>Non-Repeating Task</Text>
+                </View>
+              </TouchableWithoutFeedback>
+              <TouchableWithoutFeedback onPress={_changeRepeat}>
+                <View style = {[styles.repeatWidgetButtonStyle, {
+                    backgroundColor: colors.accent,
+                      
+                  }]}>
+                  <Text style = {{fontSize: 15, fontWeight: '500', color: 'black', alignSelf: 'center'}}>Repeating Task</Text>
+              </View>
+              </TouchableWithoutFeedback>
+              
+            </View> : 
+          <View style = {styles.repeatButtonsContainer}>
+            <TouchableWithoutFeedback onPress={_changeRepeat}>
+              <View style = {[styles.repeatWidgetButtonStyle, {
+                    backgroundColor: colors.accent,
+                     
+                  }]}>
+                <Text style = {{fontSize: 15, fontWeight: '500', color: 'black', alignSelf: 'center'}}>Non-Repeating Task</Text>
+            </View>
+            </TouchableWithoutFeedback>
+            <TouchableWithoutFeedback onPress={_changeRepeat}>
+              <View style = {[styles.repeatWidgetButtonStyle, {
+                    backgroundColor: colors.bottomNavigationBar,
+                    borderTopRightRadius: 10,
+                    borderBottomRightRadius: 10,  
+                  }]}>
+              <Text style = {{fontSize: 15, fontWeight: '300', color: colors.white, alignSelf: 'center'}}>Repeating Task</Text>
+              </View>
+            </TouchableWithoutFeedback>
+            
+          </View>
+
+        }
+      </View>
+      <View style={styles.blankSpace10}></View>
       
-      <Text style={textStyles.secondaryTextStyle}>Title</Text>
+      <View style={styles.blankSpace1} />
 
       <TextInput
         style={styles.newTaskInputStyle}
         cursorColor={colors.white}
-        placeholder="Give your new task an easy to recognise title"
+        placeholder="Give this misson a name!"
         placeholderTextColor={colors.white}
         keyboardType="default"
         selectionColor={colors.white}
         value={text}
         onChangeText={onChangeText}
+      
       />
-      <View style={styles.blankSpace1} />
-      <TextInput
-        style={styles.newTaskInputStyle}
-        cursorColor={colors.white}
-        placeholder="Give a short description to your task (or don't)"
-        placeholderTextColor={colors.white}
-        keyboardType="default"
-        selectionColor={colors.white}
-        value={descriptionText}
-        onChangeText={setDescriptionText}
-      />
-      <View style={styles.blankSpace1} />
 
-      <View>
+      <View style={styles.blankSpace1} />
+      <View style={styles.blankSpace1}/>
+      <View style={styles.blankSpace1}/>
+
+      <View style={{marginHorizontal: 15}}>
         {(repeat) ? <View style={styles.column}>
-          <TouchableWithoutFeedback onPress={_changeRepeat}>
-            <View style = {styles.repeatButton}>
-            <View style = {styles.blankSpace1}></View>
-              <Text style = {textStyles.tertiaryTextStyle}>
-                Repeating task (press to change)
-              </Text>
-              <View style = {styles.blankSpace1}></View>
-            </View>
-          </TouchableWithoutFeedback>
           <View style={styles.blankSpace1}/>
-          <Text style={textStyles._secondaryTextStyle}>Days</Text>
-          <View>
+          
+          <View style={{
+            flexDirection: "row",
+            justifyContent: 'space-between',
+            
+          }}>
+            <Text style={textStyles._secondaryTextStyle}>Days</Text>
             <MultipleSelectList 
               setSelected={(val: any) => setSelectedDays(val)} 
               data={days} 
@@ -250,11 +306,17 @@ export default function NewTaskPage() {
               inputStyles={textStyles.dropdownTextStyle}
               dropdownStyles={styles.dropdownStyle}
               dropdownTextStyles={textStyles.dropdownTextStyle}
+              closeicon={<MaterialIcons name="cancel" size={24} color="white" />}
+              checkBoxStyles={{backgroundColor: 'white'}}
             />
           </View>
           <View style={styles.blankSpace1}/>
-          <Text style={textStyles._secondaryTextStyle}>Repeat</Text>
-          <View>
+          
+          <View style={{
+            flexDirection: "row",
+            justifyContent: 'space-between',
+          }}>
+            <Text style={textStyles._secondaryTextStyle}>Repeat</Text>
             <SelectList 
               setSelected={(val: any) => setRepeatEvery(val)} 
               data={repeat2} 
@@ -264,12 +326,18 @@ export default function NewTaskPage() {
               dropdownStyles={styles.dropdownStyle}
               dropdownTextStyles={textStyles.dropdownTextStyle}
               defaultOption={{key:'1', value:'Every week'}}
+              closeicon={<MaterialIcons name="cancel" size={24} color="white" />}
             />
           </View>
 
           <View style={styles.blankSpace1}/>
-          <Text style={textStyles._secondaryTextStyle}>Repeat for:</Text>
-          <View>
+          <View style={styles.blankSpace1}/>
+          
+          <View style={{
+            flexDirection: "row",
+            justifyContent: 'space-between',
+          }}>
+            <Text style={textStyles._secondaryTextStyle}>Repeat for:</Text>
             <SelectList 
               setSelected={(val: any) => setRepeatFor(val)} 
               data={repeat3} 
@@ -279,6 +347,8 @@ export default function NewTaskPage() {
               dropdownStyles={styles.dropdownStyle}
               dropdownTextStyles={textStyles.dropdownTextStyle}
               defaultOption={{key:'1', value:'A week'}}
+              closeicon={<MaterialIcons name="cancel" size={24} color="white" />}
+              
             />
           </View>
 
@@ -288,46 +358,83 @@ export default function NewTaskPage() {
           
           <View style={styles.blankSpace1}></View>
           <TouchableWithoutFeedback onPress={_showTimePicker}>
-            <View style={styles.newTaskSelectTimeButton}>
-              <Text style={textStyles._secondaryTextStyle}>Pick a time for your task</Text>
+            <View style={styles.taskTimeBox}>
+              
+                <AntDesign name='clockcircle' size={35} color={colors.accent}/>
+            <View style={styles.blankSpace10}/>
+              <Text style={textStyles._secondaryTextStyle}>Pick a time for your task!</Text>
             </View>
           </TouchableWithoutFeedback>
           
         </View> : 
         <View style = {styles.column}>
-        <TouchableWithoutFeedback onPress={_changeRepeat}>
-            <View style = {styles.repeatButton}>
-              <View style = {styles.blankSpace1}></View>
-              <Text style = {textStyles.tertiaryTextStyle}>
-                Non-Repeating task (press to change)
-              </Text>
-              <View style = {styles.blankSpace1}></View>
+        
+        <TouchableWithoutFeedback onPress={_showTimePicker}>
+            <View style={styles.taskTimeBox}>
+              
+                <AntDesign name='clockcircle' size={35} color={colors.accent}/>
+            <View style={styles.blankSpace10}/>
+              <Text style={textStyles._secondaryTextStyle}>Pick a time for your task!</Text>
             </View>
           </TouchableWithoutFeedback>
 
+          {
+            showTimePicker && <DateTimePicker mode='time' value={time} onChange={onChangeTime}/>
+          }
+
+          
+
+          <View style={styles.blankSpace1}/>
+          <View style={styles.blankSpace1}/>
           <TouchableWithoutFeedback>
-            <View style={styles.newTaskSelectTimeButton}>
-              <Text style={textStyles._secondaryTextStyle}> Pick a date for your task </Text>
-            </View>
-          </TouchableWithoutFeedback>
-          <View style={styles.blankSpace1}></View>
-          <TouchableWithoutFeedback>
-            <View style={styles.newTaskSelectTimeButton}>
-              <Text style={textStyles._secondaryTextStyle}> Pick a time for your task</Text>
+            <View style={styles.taskTimeBox}>
+              
+                <AntDesign name='calendar' size={35} color={colors.accent}/>
+            <View style={styles.blankSpace10}/>
+              <Text style={textStyles._secondaryTextStyle}>Pick a date for your task!</Text>
             </View>
           </TouchableWithoutFeedback>
           </View>
         }
         
       </View>      
+      <View style={styles.blankSpace1}/>
+      <View style={styles.blankSpace1}/>
       
+      <View style={styles.newTaskSelectTimeButton}>
+      <TouchableWithoutFeedback onPress={_setAddDescription}>
+        <View style={styles.taskDetailsBox}>
+          <Feather name='edit' size={31} color={colors.accent} />
+        </View>
+      </TouchableWithoutFeedback>
+        
+        <View style={styles.taskDetailsBox}>
+          <Ionicons name='ios-location-sharp' size={35} color={colors.accent} />
+        </View>
+      <View style={styles.taskDetailsBox}>
+          <Ionicons name='person-add' size={30} color={colors.accent} />
+      </View>
+    </View>
       
+      {
+        (addDescription) ? <TextInput
+          style={styles.newTaskInputStyle}
+          cursorColor={colors.white}
+          placeholder="Tell your future self some details (or don't)"
+          placeholderTextColor={colors.white}
+          keyboardType="default"
+          selectionColor={colors.white}
+          value={descriptionText}
+          onChangeText={setDescriptionText}
+        /> : <View />
+      }
+
 
       <View style={styles.blankSpace10}></View>
       <TouchableWithoutFeedback onPress={scheduleTasks}>
         <View style={styles.newTaskButton}> 
           <Text style={textStyles.startupButtonTextStyle}>
-            Create Task
+            Create task
           </Text>  
         </View>
       </TouchableWithoutFeedback>
