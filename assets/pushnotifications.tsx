@@ -15,8 +15,6 @@ export interface PushNotificationState {
 
 export const usePushNotifications = (): PushNotificationState => {
     
-    
-
     Notifications.setNotificationHandler({
         handleNotification: async() => ({
             shouldPlaySound: true,
@@ -44,11 +42,11 @@ export const usePushNotifications = (): PushNotificationState => {
     async function registerforPushNotificationsAsync() {
         let token;
         if(Device.isDevice) {
-            const {status: existingStatus} = await Notifications.getPermissionsAsync();
+            const {status: existingStatus}:any = await Notifications.getPermissionsAsync();
             let finalStatus = existingStatus;
             
             if(existingStatus !== 'granted') {
-                const { status } = await Notifications.getPermissionsAsync();
+                const { status }:any = await Notifications.getPermissionsAsync();
                 finalStatus = status;
             }
 
@@ -82,18 +80,21 @@ export const usePushNotifications = (): PushNotificationState => {
     }
 }
 
-export function schedulePushNotification(className: string, type: string, time: Date, ) {
-    time.setMinutes(time.getMinutes() - 15);
+export function schedulePushNotification(className: string, type: string, time: Date, info: {taskSubKey: number}, id: number, notice: number) {
+    console.log('notice: ' + notice);
+    time.setMinutes(time.getMinutes() - notice);
     time.setSeconds(0);
     // YAAA
     Notifications.scheduleNotificationAsync({   
         content: {
-        title: className,
-        body: type,
+            title: className,
+            body: type,
+            data: {info: info}
         },
         trigger: {
             channelId: 'default',
             date: time,
         },
+        identifier: id.toString()
     });
 }

@@ -1,7 +1,7 @@
 import { Text, View, ScrollView, Image } from 'react-native';
 import styles from '../styles';
 import textStyles from '../textstyles';
-import { Component, ReactNode, useCallback } from 'react';
+import { Component, ReactNode, useCallback, useContext } from 'react';
 import React from 'react';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,6 +13,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Feather } from "@expo/vector-icons";
 import colors from '../colors';
 
+import themeContext from '../config/themeContext';
+
 type editScreenProps = {
   Title: string,
   Description: string,
@@ -20,9 +22,10 @@ type editScreenProps = {
 }
 
 const EditTaskScreen: React.FC<editScreenProps> = ({Title, Description}) => {
+  const theme: any = useContext(themeContext);
   let currentTime = new Date() 
   return (
-    <View style={styles.backGround}>
+    <View style = {[ styles.backGround, {backgroundColor: theme.primary} ]}>
       <View style={styles.taskDetailsBody}>
         <View style={styles.blankSpace10} />
         <View style={styles.taskDetailsTitleContainer}>
@@ -30,19 +33,19 @@ const EditTaskScreen: React.FC<editScreenProps> = ({Title, Description}) => {
         </View>
 
         <View style={styles.taskDetailContainer}>
-          <Feather name='edit' size={31} color={colors.accent} />
+          <Feather name='edit' size={31} color={theme.accent} />
           <View style={styles.blankSpace10}/>
           <Text style={textStyles._secondaryTextStyle}>{Description}</Text>
         </View>
         <View style={styles.blankSpace10}/>
         <View style={styles.taskDetailContainer}>
-          <Ionicons name='person' size={30} color={colors.accent} />
+          <Ionicons name='person' size={30} color={theme.accent} />
           <View style={styles.blankSpace10}/>
           <Text style={textStyles._secondaryTextStyle}>+40751205445</Text>
         </View>
         <View style={styles.blankSpace10}/>
         <View style={styles.taskDetailContainer}>
-          <Ionicons name='ios-location-sharp' size={35} color={colors.accent} />
+          <Ionicons name='ios-location-sharp' size={35} color={theme.accent} />
           <View style={styles.blankSpace10}/>
           <Text style={textStyles._secondaryTextStyle}>Str Fagului 23</Text>
         </View>

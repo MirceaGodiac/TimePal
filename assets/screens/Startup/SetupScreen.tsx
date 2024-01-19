@@ -1,57 +1,69 @@
-// so basically this will be the background for all 3 welcome screens
+//so basically this will be the background for all 3 welcome screens
 // usin a setState to interchange them, and for simplicity 😎
 
 import styles from '../../styles';
-import React, { useState } from 'react';
-import { View, Image, Text, TouchableWithoutFeedback} from 'react-native';
+import React, { useContext, useState } from 'react';
+import { View, Image, Text, TouchableWithoutFeedback } from 'react-native';
 import textStyles from '../../textstyles';
 import WelcomeScreen from './Welcome';
 import EnterName from './EnterName';
 import LoadingScreen from './LoadingScreen';
-import { GlobalUserDataContext, useGlobalUserDataContext } from '../MyGlobalContext';
+import { GlobalUserDataContext, useGlobalUserDataContext } from '../../config/MyGlobalContext';
+import AuthPage from '../AuthPage';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import themeContext from '../../config/themeContext';
 
-function SetupScreen()
-{
-        const [CurrentScreen, SetCurrentScreen] = useState(0);
-        const { isLoggedIn, setIsLoggedIn, tasks, setTasks, name, setName, currentScreen, setCurrentScreen } = useGlobalUserDataContext();
-        return(
-            <View style={styles.backGround}>    
-                <GlobalUserDataContext.Provider value={{isLoggedIn, setIsLoggedIn, tasks, setTasks, name, setName, currentScreen, setCurrentScreen}}>
+
+function SetupScreen() {
+    const theme: any = useContext(themeContext);
+    const [currentScreen, setCurrentScreen] = useState(0);
+    const { isLoggedIn, setIsLoggedIn, tasks, setTasks, name, setName, notificationDescription, setNotificationDescription } = useGlobalUserDataContext();
+    return (
+        <TouchableWithoutFeedback onPress={
+            () => {
+                if (currentScreen == 0) {
+                    setCurrentScreen(1);
+                }
+            }
+        }>
+            <View style = {[ styles.backGround, {backgroundColor: theme.primary} ]}>
+                <GlobalUserDataContext.Provider value={{ isLoggedIn, setIsLoggedIn, tasks, setTasks, name, setName, currentScreen, setCurrentScreen, notificationDescription, setNotificationDescription }}>
                     <View>
-                    {
-                        (CurrentScreen == 0) ? <WelcomeScreen /> : (CurrentScreen == 1) ? <EnterName /> : <LoadingScreen />
-                    }
-                </View>
-                </GlobalUserDataContext.Provider>          
-                
+                        {
+                            
+                        }
+                    </View>
+                </GlobalUserDataContext.Provider>
+
                 <View>
-                    {
-                        CurrentScreen < 1 ?
-                        <TouchableWithoutFeedback onPress={() => {
-                            SetCurrentScreen(CurrentScreen + 1);
-                        }}>
-                            <View style={styles.getStartedButton}>
-                                <Text style={textStyles.startupButtonTextStyle}>Let's Get Started!</Text>
-                            </View>
-                        </TouchableWithoutFeedback> : (CurrentScreen == 1) ? 
-                        <TouchableWithoutFeedback onPress={() => {
-                            SetCurrentScreen(CurrentScreen + 1);
-                        }}>
-                            <View style={styles.getStartedButton}>
-                                <Text style={textStyles.startupButtonTextStyle}>Ok, go!</Text>
-                            </View>
-                        </TouchableWithoutFeedback> : <View style={styles.quoteBox}>
-                  <Text style={textStyles.tertiaryTextStyle}>
-                    "Time is a created thing. Say ‘I don’t have enough time’ and you will, you won’t. If you want time, you must make it." - Charles Buxton
-                  </Text>
-                </View>
-                        
+                    { 
+                        currentScreen < 1 ?
+                            <TouchableWithoutFeedback onPress={() => {
+                                setCurrentScreen(currentScreen + 1);
+                            }}>
+                                <View style={{ alignSelf: 'center', marginBottom: 20 }}>
+                                    <Text style={textStyles.startupSecondaryTextStyle}>
+                                        Press anywhere to continue
+                                    </Text>
+                                </View>
+
+                            </TouchableWithoutFeedback> : (currentScreen == 1) ?
+                                <TouchableWithoutFeedback onPress={() => {
+                                    setCurrentScreen(currentScreen + 1);
+                                }}>
+                                    <View style={styles.getStartedButton}>
+                                        <Text style={textStyles.startupButtonTextStyle}>Ok, go!</Text>
+                                    </View>
+                                </TouchableWithoutFeedback> : <View />
+
                     }
                 </View>
-                
-                
+
+
             </View>
-        );
+        </TouchableWithoutFeedback>
+
+    );
 }
 
 export default SetupScreen;

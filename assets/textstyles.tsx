@@ -8,12 +8,12 @@ const textStyles = StyleSheet.create({
     
     
     weekdayTextStyle: {
-        fontSize: 18,
-        fontWeight: '400',
+        //fontSize: 15,
+        fontWeight: '600',
         color: colors.white,
     },
     weekdayDateStyle: {
-        fontSize: 13,
+        // fontSize: 13,
         fontWeight: '400',
         color: colors.white,
     },
@@ -25,9 +25,8 @@ const textStyles = StyleSheet.create({
         //fontFamily: 'Mont-light',
     },
     secondaryTextStyle: {
-        marginTop: screenHeight / 25,
+
         marginLeft: screenWidth / 20,
-        marginBottom: screenHeight / 40,
         alignSelf: "flex-start",
         fontSize: 20,
         fontWeight: '300',
@@ -35,9 +34,6 @@ const textStyles = StyleSheet.create({
         //fontFamily: 'Mont-light',
     },
     homeScreenSecondaryTextStyle: {
-        marginTop: screenHeight / 25,
-        marginLeft: screenWidth / 20,
-        marginBottom: screenHeight / 40,
         alignSelf: "flex-start",
         fontSize: 25,
         fontWeight: '500',
@@ -59,7 +55,7 @@ const textStyles = StyleSheet.create({
         //fontFamily: 'Mont-light',
     },
     startupPrimaryTextStyle: {
-        alignSelf: 'flex-start',
+        alignSelf: 'center',
         fontSize: 35,
         fontWeight: '500',
         color: colors.white,

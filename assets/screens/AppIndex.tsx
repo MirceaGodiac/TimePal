@@ -1,104 +1,194 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import HomeScreen from './HomeScreen';
 import CalendarPage from './Calendar';
-import Friends from './FriendsScreen';
-import Settings from './Settings';
+import Friends from './BackUpsScreen';
+import SettingsPage from './Settings';
 import NewTaskPage from './NewTaskPage';
-import { View, TouchableWithoutFeedback, Text} from 'react-native';
+import { View, TouchableWithoutFeedback, Text } from 'react-native';
 import styles from '../styles';
 import { AntDesign } from '@expo/vector-icons';
 
 import colors from '../colors';
 import React from 'react';
-import { useGlobalUserDataContext, GlobalUserDataContext } from './MyGlobalContext';
+import { useGlobalUserDataContext, GlobalUserDataContext } from '../config/MyGlobalContext';
 import * as Notifications from "expo-notifications";
-import OpenedByNotificationScreen from './OpenedNotificationScreen';
+import OpenedByNotificationScreen from './TaskDetails';
 import { Ionicons } from "@expo/vector-icons";
+import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
+import { CurrentTaskContainer } from '../taskContainers';
+import { signal } from "@preact/signals-react";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { MaterialIcons } from '@expo/vector-icons';
+import { createStackNavigator } from '@react-navigation/stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { GestureHandlerRootView, TouchableOpacity } from 'react-native-gesture-handler';
+import theme from '../config/theme';
+import themeContext from '../config/themeContext';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { EventRegister } from 'react-native-event-listeners';
 
-export default function AppIndex() {
-  
-  const {name, setName, setTasks,tasks, isLoggedIn, setIsLoggedIn} = useGlobalUserDataContext();
+type RootStackParamList = {
+  AppIndex: undefined;
+  Welcome: undefined;
+  EnterName: undefined;
+  Loading: undefined;
+  EditTask: { taskSubKey: number, taskKey: number, taskData: any };
+  TaskDetails: {taskSubKey: number, isOpenedByNotification: boolean}
+};
+
+type RootTabNavigatorParamList = {
+  Home: undefined;
+  Calendar: undefined;
+  NewTask: undefined;
+  Backups: undefined;
+  Settings: undefined;
+}
+
+
+type Props = NativeStackScreenProps<RootStackParamList, 'AppIndex'>;
+
+const adUnitId = TestIds.BANNER;
+let showAd = 1;
+
+function AppIndex({ route, navigation }: Props) {
+  const theme: any = useContext(themeContext);
+  const { name, setName, setTasks, tasks, isLoggedIn, setIsLoggedIn } = useGlobalUserDataContext();
   const [currentScreen, setCurrentScreen] = useState(0);
 
-  const [ openedByNotification, setOpenedByNotification ] = useState(false);
+  const [notificationDescription, setNotificationDescription] = useState({ title: 'Loading...', description: 'Loading...', time: 'Loading...' });
 
+  const [openedByNotification, setOpenedByNotification] = useState(false);
   const _setOpenedByNotification = () => {
     setOpenedByNotification(!openedByNotification)
   }
 
-  useEffect(() => {
+  const Tab = createBottomTabNavigator<RootTabNavigatorParamList>();
+
+  const checkForNotificationResponse = () => {
     const subscription = Notifications.addNotificationResponseReceivedListener(response => {
-      setOpenedByNotification(true);
+      navigation.navigate("TaskDetails", {taskSubKey: response.notification.request.content.data.info.taskSubKey, isOpenedByNotification: true})
     });
     return () => subscription.remove();
+  }
+
+  if (currentScreen == 0) {
+    if (showAd == 4) {
+      showAd = 1;
+    }
+    else showAd++;
+  }
+
+  checkForNotificationResponse();
+
+  useEffect(() => {
+    const eventListener = EventRegister.addEventListener('ShowEditTaskScreen', async (data) => {
+      let stringifiedtasks = await AsyncStorage.getItem('@Tasks')
+      let tasksJSON = JSON.parse(stringifiedtasks || '[]');
+      console.log(tasksJSON)
+      navigation.navigate('EditTask', { taskKey: data['taskKey'], taskSubKey: data['taskSubKey'], taskData: tasksJSON[data['taskSubKey']] })
+    }) as string;
+
+    
+
+    const eventListener2 = EventRegister.addEventListener('ShowDetails', (data) => {
+      navigation.navigate("TaskDetails", {taskSubKey:data['taskSubKey'], isOpenedByNotification: false})
+    }) as string;
+
+    return () => {
+      EventRegister.removeEventListener(eventListener);
+      EventRegister.removeEventListener(eventListener2);
+    };
   }, []);
 
-  return((!openedByNotification) ? 
-    <GlobalUserDataContext.Provider value={{tasks, setTasks, isLoggedIn, setIsLoggedIn, name, setName, setCurrentScreen, currentScreen}}>
-      
-      <View style={styles.backGround}>  
-        <View style={styles.backGround}>
-          <View>
-            {
-              (currentScreen == 0) ? <HomeScreen /> : (currentScreen == 1) ? <CalendarPage /> : (currentScreen == 2) ? <NewTaskPage /> : (currentScreen == 3) ? <Friends />: <Settings />
-            }
-          </View>  
-        </View>
-          
-        <View style={styles.bottomNavigationBar}>
-            <TouchableWithoutFeedback onPress={() => {setCurrentScreen(0)}}>
-              <View>
-                <AntDesign name="home" size={24} color="white" />
-              </View>
-              
-            </TouchableWithoutFeedback>
-              
-            <TouchableWithoutFeedback onPress={() => {setCurrentScreen(1)}}>
-              <View>                                  
-                <AntDesign name="calendar" size={24} color="white" />
-              </View>
-              
-            </TouchableWithoutFeedback >
-            
-            <TouchableWithoutFeedback onPress={() => {setCurrentScreen(2)}}>
-              <View style={styles.plusCircle}>
-                <AntDesign name="pluscircleo" size={52} color={colors.white} />
-              </View>
-            </TouchableWithoutFeedback>
-              
-              
-            <TouchableWithoutFeedback onPress={() => {setCurrentScreen(3)}}>
-              <View>
-                <Ionicons name="person" size={24} color="white" />
-              </View>              
-            </TouchableWithoutFeedback>
-      
-            
-            <TouchableWithoutFeedback onPress={() => {setCurrentScreen(4)}}>
-              <View>
-                <Ionicons name="settings" size={24} color="white" />
-              </View>
-              
-          </TouchableWithoutFeedback>
-          
-        </View>
-        
+  return (
+    <GlobalUserDataContext.Provider value={{ tasks, setTasks, isLoggedIn, setIsLoggedIn, name, setName, setCurrentScreen, currentScreen, notificationDescription, setNotificationDescription }}>
+      <View style={styles.backGround}>
+        <Tab.Navigator initialRouteName='Home' screenOptions={{
+          tabBarStyle: {
+            backgroundColor: theme.bottomNavigationBar,
+            position: 'absolute',
+            bottom: 20,
+            marginHorizontal: 10,
+            // Max Height...  
+            height: 60,
+            borderRadius: 10,
+            borderTopWidth: 0,
+          },
 
+        }} >
+          <Tab.Screen name="Home" component={HomeScreen} options={{
+            headerShown: false,
+            tabBarShowLabel: false,
+            unmountOnBlur: true,
+            tabBarIcon: ({ focused }) => {
+              return <GestureHandlerRootView>
+                  <View style={{ height: 30, width: 30 }}>
+                    <AntDesign name="home" size={24} color={(focused) ? theme.accent : colors.white} />
+                  </View>
+              </GestureHandlerRootView>
+                ;
+            }
+          }} />
+          <Tab.Screen name="Calendar" component={CalendarPage} options={{
+            headerShown: false,
+            tabBarShowLabel: false,
+            unmountOnBlur: true,
+            tabBarIcon: ({ focused }) => {
+              return (
+                <View style={{ height: 30, width: 30 }}>
+                  <AntDesign name="calendar" size={24} color={(focused) ? theme.accent : colors.white} />
+                </View>
+              );
+            }
+          }} />
+          <Tab.Screen name="NewTask" component={NewTaskPage} options={{
+            headerShown: false,
+            tabBarShowLabel: false,
+            unmountOnBlur: true,
+            tabBarIcon: ({ focused }) => {
+              return (
+                <View style={{
+                  width: 70,
+                  height: 70,
+                  backgroundColor: theme.bottomNavigationBar,
+                  borderRadius: 35,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  marginBottom: 50,
+                }}>
+                  <AntDesign name="pluscircleo" size={52} color={(focused) ? theme.accent : colors.white} />
+                </View>
+              );
+            }
+          }} />
+          <Tab.Screen name="Backups" component={Friends} options={{
+            headerShown: false,
+            tabBarShowLabel: false,
+            unmountOnBlur: true,
+            tabBarIcon: ({focused}) => {
+              return (
+                <View style={{ height: 30, width: 30 }}>
+                  <MaterialIcons name="backup" size={24} color={(focused) ? theme.accent : colors.white} />
+                </View>
+              );
+            }
+          }} />
+          <Tab.Screen name="Settings" component={SettingsPage} options={{
+            headerShown: false,
+            tabBarShowLabel: false,
+            tabBarIcon: ({ focused }) => {
+              return (
+                  <View style={{ height: 30, width: 30 }}>
+                    <Ionicons name="settings" size={24} color={(focused) ? theme.accent : colors.white} />
+                  </View>
+              );
+            }
+          }} />
+        </Tab.Navigator>
       </View>
-    
-    </GlobalUserDataContext.Provider> :
-    <View style = {styles.backGround}>
-      <TouchableWithoutFeedback onPress={_setOpenedByNotification}>
-        <View style={styles.taskDetailsHeader}>
-        <Ionicons name='chevron-back' size={30} color={colors.accent} />
-      </View>
-      </TouchableWithoutFeedback>
-      
-      <OpenedByNotificationScreen />
-    </View> 
-    
-      
-    
-    
+    </GlobalUserDataContext.Provider>
   );
 }
+
+
+export default AppIndex;

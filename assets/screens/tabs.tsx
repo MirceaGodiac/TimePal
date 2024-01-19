@@ -1,6 +1,6 @@
 import HomeScreen from './HomeScreen';
 import Calendar from './Calendar';
-import Friends from './FriendsScreen';
+import Friends from './BackUpsScreen';
 import Settings from './Settings';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,7 +11,7 @@ const Tab = createBottomTabNavigator();
 const Tabs = () => {
     return(
         <Tab.Navigator screenOptions={{
-            tabBarActiveTintColor: colors.accent,
+            tabBarActiveTintColor: theme.accent,
             tabBarInactiveTintColor: colors.grey,
             
             headerShown: false,

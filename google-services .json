@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "199299030984",
+    "project_id": "timepal-f0b01",
+    "storage_bucket": "timepal-f0b01.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:199299030984:android:6ec7e1c65dbc38887d6afd",
+        "android_client_info": {
+          "package_name": "com.mirceagodiac.timepal"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBkFIheSnJ13wHrnsMyuYLOhHgKEt552uc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

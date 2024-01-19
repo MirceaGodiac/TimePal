@@ -1,4 +1,7 @@
+
+
 const colors = {
+    
     primary: "#1c1c1a",
     accent: "#cfac11",
     white: "#ffffff",

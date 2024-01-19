@@ -11,6 +11,8 @@ export type userData = {
     setName: (value: string) => void;
     currentScreen: number;
     setCurrentScreen: (value: number) => void;
+    notificationDescription: {title: string, description: string};
+    setNotificationDescription: (value: {title: string, description: string, time: string}) => void;
 }
 
 const today_date = new Date();
@@ -24,6 +26,8 @@ export const GlobalUserDataContext = createContext<userData>({
     setName: () => {},
     currentScreen: 0,
     setCurrentScreen: () => {},
+    notificationDescription: {title: 'Loading...', description: "Loading..."},
+    setNotificationDescription: () => {},
 })
 
 export const useGlobalUserDataContext = () => useContext(GlobalUserDataContext);
