@@ -8,7 +8,7 @@ import { useCallback, useState, createContext, useContext } from 'react';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 
-import { View, Image, Text, TouchableWithoutFeedback } from 'react-native';
+import { View, Image, Text, TouchableWithoutFeedback, BackHandler, ToastAndroid } from 'react-native';
 import textStyles from '../textstyles';
 import WelcomeScreen from './Startup/Welcome';
 import Settings from './Settings';
@@ -88,6 +88,20 @@ function AuthPage() {
         console.log(isLoggedIn);
     }, []);
 
+    useEffect(() => {
+        const handleBackButton = () => {
+            ToastAndroid.show('Back button is pressed', ToastAndroid.SHORT);
+            return true;
+        };
+
+        BackHandler.addEventListener('hardwareBackPress', handleBackButton);
+
+        return () => {
+            BackHandler.removeEventListener('hardwareBackPress', handleBackButton);
+        };
+    }, []);
+
+
     return (
         <GlobalUserDataContext.Provider value={{ tasks, setTasks, isLoggedIn, setIsLoggedIn, name, setName, setCurrentScreen, currentScreen, notificationDescription, setNotificationDescription }}>
             <View style = { styles.backGround }>
@@ -96,15 +110,16 @@ function AuthPage() {
                         (isLoggedIn) ?
                             <Stack.Navigator initialRouteName={'AppIndex'}>
                                 <Stack.Screen name='AppIndex' component={AppIndex} options={{ headerShown: false }} />
-                                <Stack.Screen name='EditTask' component={EditTask} options={{ headerStyle: {backgroundColor: theme.primary}, headerTintColor: theme.accent }} initialParams={{taskKey: 0, taskSubKey: 0}}/>
-                                <Stack.Screen name='TaskDetails' component={TaskDetails} options={{ headerStyle: {backgroundColor: theme.primary}, headerTintColor: theme.accent }} initialParams={{taskSubKey: 0, isOpenedByNotification: false}} />
+                                <Stack.Screen name='EditTask' component={EditTask} options={{ headerShown: false }}/>
+                                <Stack.Screen name='TaskDetails' component={TaskDetails} options={{ headerShown: false }} />
                             </Stack.Navigator> :
                             <Stack.Navigator initialRouteName={'Welcome'}>
                                 <Stack.Screen name='Welcome' component={WelcomeScreen} options={{ headerShown: false }} />
                                 <Stack.Screen name='EnterName' component={EnterNameScreen} options={{ headerShown: false }} />
                                 <Stack.Screen name='Loading' component={LoadingScreen} options={{ headerShown: false }} />
                                 <Stack.Screen name='AppIndex' component={AppIndex} options={{ headerShown: false }} />
-                                <Stack.Screen name='EditTask' component={EditTask} options={{ headerStyle: {backgroundColor: theme.primary}, headerTintColor: theme.accent }} initialParams={{taskKey: 0, taskSubKey: 0}}/>
+                                <Stack.Screen name='EditTask' component={EditTask} options={{ headerShown: false }}/>
+                                <Stack.Screen name='TaskDetails' component={TaskDetails} options={{ headerShown: false }} />
                             </Stack.Navigator>
 
                         : <View />

@@ -107,8 +107,11 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   taskContainerTextBox: {
-    marginLeft: screenWidth / 20,
-    alignSelf: 'center'
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: screenWidth / 20,
+    flex: 1,
+    width: '100%', // Set the width to 100%
   },
   taskContainerStatusBox: {
     marginHorizontal: screenWidth / 35,
@@ -308,7 +311,6 @@ const styles = StyleSheet.create({
     flex: 2,
     marginHorizontal: 10,
     flexDirection: 'column',
-    alignItems: 'center'
   },
   taskDetailsTitleContainer: {
     paddingHorizontal: 10,
@@ -317,7 +319,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   taskDetailContainer: {
-    width: screenWidth,
     paddingHorizontal: 20,
     flexDirection: 'row',
     justifyContent: 'flex-start',

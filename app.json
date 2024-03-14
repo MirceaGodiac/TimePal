@@ -1,13 +1,13 @@
 {
   "expo": {
     "name": "TimePal",
-    "slug": "TimePal",
+    "slug": "timepalios",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/splash.png", 
+      "image": "./assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
@@ -19,7 +19,10 @@
       "bundleIdentifier": "com.mirceagodiac.timepal"
     },
     "android": {
-      "permissions": ["READ_CONTACTS"],
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "POST_NOTIFICATIONS"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#ffffff"
@@ -31,19 +34,12 @@
     },
     "extra": {
       "eas": {
-        "projectId": "593dcff5-0548-47c5-9f72-195ede30676c"
+        "projectId": "bf64f3da-bf61-4a9c-9314-9421d3ed752a"
       }
     },
-    "plugins": [
-      [
-        "expo-contacts",
-        {
-          "contactsPermission": "Allow $(PRODUCT_NAME) to access your contacts."
-        }
-      ]
-    ]
+    "owner": "oleagodiac"
   },
   "react-native-google-mobile-ads": {
-    "android_app_id": "ca-app-pub-9666258974370078~9395808599"
+    "android_app_id": "ca-app-pub-3850174496442778~3918067237"
   }
 }

@@ -1,4 +1,4 @@
-import { Text, View, Image, TouchableWithoutFeedback, Dimensions } from 'react-native';
+import { Text, View, Image, TouchableWithoutFeedback, Dimensions, BackHandler, ToastAndroid } from 'react-native';
 import styles from '../styles';
 import textStyles from '../textstyles';
 import { useContext, useEffect, useRef, useState } from 'react';
@@ -30,8 +30,6 @@ function HomeScreen() {
   const [date, setDate] = useState(new Date());
   const [tasks, setTasks] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
-
 
   let date_temp = new Date();
   let currentWeekday = date_temp.getDay();
@@ -90,32 +88,71 @@ function HomeScreen() {
 
     setIsLoading(false);
   }
+  date_temp = new Date();
 
   const ShowTasks = () => {
-    let current_date = new Date();
+    
+    const currentTimestamp = new Date().getTime();
     if (!isLoading) {
       return tasks.map((task: any, index: any) => {
         //console.log(task.index + " " + index);
 
-        return <View key={task.task.subKey}>
-          <GestureHandlerRootView>
-            {
-              (task.index < tasks.length - 1) ?
-                ((new Date(task.task.taskTime) < current_date) && (new Date(tasks[task.index + 1].task.taskTime) > current_date)) ?
-                  <CurrentTaskContainer message={task.task.taskName} info={task.task.taskDescription} status={-1} timeInterval={task.task.taskTime} taskKey={task.task.key} endTimeString={task.task.taskEndTime} taskSubKey={task.task.subKey} completed={task.task.completed} /> :
-                  <TaskContainer message={task.task.taskName} info={task.task.taskDescription} status={-1} timeInterval={task.task.taskTime} taskKey={task.task.key} endTimeString={task.task.taskEndTime} taskSubKey={task.task.subKey} completed={task.task.completed} /> :
-                (new Date(task.task.taskTime) < current_date) ? <CurrentTaskContainer message={task.task.taskName} info={task.task.taskDescription} status={-1} timeInterval={task.task.taskTime} taskKey={task.task.key} endTimeString={task.task.taskEndTime} taskSubKey={task.task.subKey} completed={task.task.completed} /> :
-                  <TaskContainer message={task.task.taskName} info={task.task.taskDescription} status={-1} timeInterval={task.task.taskTime} taskKey={task.task.key} endTimeString={task.task.taskEndTime} taskSubKey={task.task.subKey} completed={task.task.completed} />
-            }
+        // Get the timestamp of the next task if available
+        const nextTaskTimestamp =
+          (index < tasks.length - 1)
+            ? new Date(tasks[index + 1].task.taskTime).getTime()
+            : currentTimestamp;
 
-          </GestureHandlerRootView>
-        </View>
+        const taskStartTime = new Date(task.task.taskTime).getTime();
+
+        if ((task.taskEndTime !== 'no_end_date' && taskStartTime <= currentTimestamp) && currentTimestamp <= new Date(task.taskEndTime).getTime()) {
+          // Task has an end time, and current time is within the task time range
+          return (
+            <CurrentTaskContainer
+              key={index}
+              message={task.task.taskName}
+              info={task.task.taskDescription}
+              status={-1}
+              timeInterval={task.task.taskTime}
+              taskKey={task.task.key}
+              endTimeString={task.task.taskEndTime}
+              taskSubKey={task.task.subKey}
+              completed={task.task.completed}
+            />
+          );
+        } else if (taskStartTime <= currentTimestamp && currentTimestamp <= nextTaskTimestamp) {
+          // Task has no end time, and current time is within the task time range
+          return (
+            <CurrentTaskContainer
+              key={index}
+              message={task.task.taskName}
+              info={task.task.taskDescription}
+              status={-1}
+              timeInterval={task.task.taskTime}
+              taskKey={task.task.key}
+              endTimeString={task.task.taskEndTime}
+              taskSubKey={task.task.subKey}
+              completed={task.task.completed}
+            />
+          );
+        } else {
+          // If none of the above conditions match, render TaskContainer
+          return (
+            <TaskContainer
+              key={index}
+              message={task.task.taskName}
+              info={task.task.taskDescription}
+              status={-1}
+              timeInterval={task.task.taskTime}
+              taskKey={task.task.key}
+              endTimeString={task.task.taskEndTime}
+              taskSubKey={task.task.subKey}
+              completed={task.task.completed}
+            />
+          );
+        }
       }
       )
-
-
-
-
     } else {
       return <Text style={textStyles._secondaryTextStyle}>Loading...</Text>
     }
@@ -137,7 +174,20 @@ function HomeScreen() {
 
   useEffect(() => {
     extractTasks();
-  })
+  }, [date, tasks]);
+
+  useEffect(() => {
+    const handleBackButton = () => {
+        //ToastAndroid.show('Back button is pressed', ToastAndroid.SHORT);
+        return true;
+    };
+
+    BackHandler.addEventListener('hardwareBackPress', handleBackButton);
+
+    return () => {
+        BackHandler.removeEventListener('hardwareBackPress', handleBackButton);
+    };
+}, []);
 
   const ScrollRef = useRef(null);
 
@@ -146,7 +196,7 @@ function HomeScreen() {
       <View style={styles.imageContainer}>
         {
           (theme.theme == 'dark') ? <Image source={require('../logo.png')} style={styles.imageStyle} /> :
-            <Image source={require('../logoWhite.png')} style={styles.imageStyle} />
+            <Image source={require('../timepalLogoBlue.png')} style={styles.imageStyle} />
         }
         <View style={styles.blankSpace1}></View>
 
@@ -230,13 +280,20 @@ function HomeScreen() {
       <View>
 
         <View style={{ marginLeft: 20, marginTop: 20 }}>
-          <Text style={[textStyles.homeScreenSecondaryTextStyle, { color: theme.text }]}>Today, {months[date.getMonth()]} {date.getDate()}</Text>
+          <Text style={[textStyles.homeScreenSecondaryTextStyle, { color: theme.text }]}>{(date_temp.getDate() == date.getDate()) && "Today, "}{months[date.getMonth()]} {date.getDate()}</Text>
         </View>
 
         <View style={{ marginLeft: 20 }}>
-          <Text style={[textStyles.dropdownTextStyle, { color: colors.grey }]}>
-            Swipe on tasks for details
-          </Text>
+          
+          {
+            (tasks.length == 0) ?
+            <Text style={[textStyles.dropdownTextStyle, { color: colors.grey }]}>
+            No tasks for today. 
+          </Text>:
+              <Text style={[textStyles.dropdownTextStyle, { color: colors.grey }]}>
+              Swipe on tasks for details
+            </Text>
+          }
         </View>
         <GestureHandlerRootView>
           <SafeAreaView style={{ height: '80%', width: '100%' }}>

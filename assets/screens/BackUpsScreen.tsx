@@ -18,13 +18,17 @@ export default function Friends() {
         <View style={styles.imageContainer}>
           {
             (theme.theme == 'dark') ? <Image source={require('../logo.png')} style={styles.imageStyle} /> :
-              <Image source={require('../logoWhite.png')} style={styles.imageStyle} />
+              <Image source={require('../timepalLogoBlue.png')} style={styles.imageStyle} />
           }
           <View style={styles.blankSpace1}></View>
         </View>
         <View>
           <View style={styles.backupsImageContainer}>
-            <Image source={require('../upload_icon.png')} style={styles.backupsPhotoStyle} />
+          {
+            (theme.theme == 'dark') ? <Image source={require('../upload_icon.png')} style={styles.backupsPhotoStyle} /> :
+            <Image source={require('../uploadlighttheme.png')} style={styles.backupsPhotoStyle} />
+          }
+            
           </View>
 
           <View style={styles.backupsTextContainer}>

@@ -1,8 +1,8 @@
-import { Text, View, ScrollView, Touchable, TouchableWithoutFeedback, Alert, Dimensions, } from 'react-native';
+import { Text, View, ScrollView, Touchable, TouchableWithoutFeedback, Alert, Dimensions, LayoutChangeEvent, } from 'react-native';
 import styles from './styles';
 import textStyles from './textstyles';
 import colors from './colors';
-import React, { useContext, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { AntDesign } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,7 +14,9 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { EventRegister } from 'react-native-event-listeners';
 import themeContext from './config/themeContext';
 import theme from './config/theme';
-
+import moment from 'moment';
+import * as Notifications from 'expo-notifications';
+import { RFPercentage } from 'react-native-responsive-fontsize';
 
 
 const screenHeight = Dimensions.get('window').height;
@@ -37,6 +39,28 @@ export const CurrentTaskContainer: React.FC<taskContainerBoxProps> = ({ timeInte
   const [tasksLoading, setTasksLoading] = useState(true);
 
   const [iscompleted, setCompleted] = useState(completed);
+
+  const maxFontSize = 20; // Set your maximum font size
+
+  // Calculate font size based on screen height and text length
+  const calculateFontSize = () => {
+    const textLength = message.length || 1; // Avoid division by zero
+    const fontSize = screenHeight / textLength;
+
+    // Ensure the font size does not exceed the maximum
+    return Math.min(fontSize, maxFontSize);
+  };
+
+  const findIndexBySubKey = async (subKey: number) => {
+    let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
+    let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
+    for (let i = 0; i < tasksJSON.length; i++) {
+      if (tasksJSON[i].subKey == subKey) {
+        return i;
+      }
+    }
+    return 0;
+  }
 
   let time = new Date(timeInterval);
   let endTime = new Date();
@@ -83,10 +107,14 @@ export const CurrentTaskContainer: React.FC<taskContainerBoxProps> = ({ timeInte
   const updateTaskCompletion = async () => {
     let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
     let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
-    tasksJSON[taskSubKey].completed = !iscompleted;
+    for (let i = 0; i < tasksJSON.length; i++) {
+      if (tasksJSON[i].subKey === taskSubKey) {
+        tasksJSON[i].completed = !iscompleted;
+      }
+    }
     stringifiedTasks = JSON.stringify(tasksJSON);
     console.log(stringifiedTasks);
-    await AsyncStorage.setItem('@Tasks', stringifiedTasks || '[]'); 
+    await AsyncStorage.setItem('@Tasks', stringifiedTasks || '[]');
   }
 
   const cancelSwipeMovement = () => {
@@ -95,61 +123,117 @@ export const CurrentTaskContainer: React.FC<taskContainerBoxProps> = ({ timeInte
   };
 
 
-  const deleteAllTasksOf = async (taskKey: number) => {
+  const deleteAllTasksOf = async () => {
+
     console.log("task key: " + taskKey);
     let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
     let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
-    console.log(tasksJSON);
-    for (let i = 0; i < tasksJSON.length; i += 1) {
+    let length = tasksJSON.length;
+    for (let i = 0; i < length; i += 1) {
+
       if (tasksJSON[i].key == taskKey) {
-        tasksJSON.splice(i - 1, 1);
+        await Notifications.cancelScheduledNotificationAsync(tasksJSON[i].subKey.toString());
+        tasksJSON.splice(i, 1);
+        length--;
         i--;
       }
     }
-    console.log(tasksJSON);
+    console.log(tasksJSON.length)
+    //console.log(JSON.stringify(tasksJSON));
+
     await AsyncStorage.setItem("@Tasks", JSON.stringify(tasksJSON));
   }
 
-  const deleteSpecificTask = async (taskKey: number, taskDate: string) => { // to delete specific task we compare keys and date / time
-    console.log("task key: " + taskKey);
+  const deleteSpecificTask = async (currentTaskSubKey: number) => { // to delete specific task we compare keys and date / time
+    console.log("task key : " + currentTaskSubKey);
     let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
     let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
-    tasksJSON.forEach((task: any) => {
-
-      if (task.key == taskKey && task.taskTime == taskDate) {
-        let index: number = tasksJSON.indexOf(task, 1);
-        tasksJSON.splice(index, 1);
+    for (let i = 0; i < tasksJSON.length; i += 1) {
+      if (tasksJSON[i].subKey === taskSubKey) {
+        await Notifications.cancelScheduledNotificationAsync(tasksJSON[i].subKey.toString());
+        tasksJSON.splice(i, 1);
       }
-    });
+    };
     console.log(tasksJSON);
     await AsyncStorage.setItem("@Tasks", JSON.stringify(tasksJSON));
   }
 
-  const showAlert = () =>
+  const ShowInfoAlert = async () => {
+    let details = 'An error has occured. Apologies!';
+    let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
+    let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
+    for (let i = 0; i < tasksJSON.length; i += 1) {
+      if (tasksJSON[i].subKey === taskSubKey) {
+        details = tasksJSON[i].taskDescription;
+      }
+    };
     Alert.alert(
-      'Delete Task?',
-      'Choose if you wish to delete this task only, or all upcoming tasks of this type',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Delete this task only',
-          onPress: (() =>
-            deleteSpecificTask(taskKey, timeInterval)
-          ),
-          style: 'destructive',
-        },
-        {
-          text: 'Delete all tasks of this type',
-          onPress: (async () => {
-            deleteAllTasksOf(taskKey);
-          }),
-          style: 'destructive',
-        },
-      ],
-    );
+      'Task Details',
+      details
+    )
+  }
+  const checkIfRecurrent = async () => {
+    let stringifiedTasks = await AsyncStorage.getItem('@Tasks');
+    let tasksJSON = JSON.parse(stringifiedTasks || '[]');
+    let count = 0;
+    for (let i = 0; i < tasksJSON.length; i++) {
+      if (tasksJSON[i].key == taskKey) {
+        count++;
+      }
+    }
+    if (count > 1) return true;
+    else return false;
+  }
+
+  const showAlert = async () => {
+    if (await checkIfRecurrent()) {
+      Alert.alert(
+        'Delete Task?',
+        'Choose if you wish to delete this task only, or all upcoming tasks of this type',
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
+          },
+          {
+            text: 'Delete this task only',
+            onPress: (async () =>
+              await deleteSpecificTask(taskSubKey)
+            ),
+            style: 'destructive',
+          },
+          {
+            text: 'Delete all tasks of this type',
+            onPress: (async () => {
+              await deleteAllTasksOf();
+            }),
+            style: 'destructive',
+          },
+        ],
+      );
+    }
+    else
+    {
+      Alert.alert(
+        "Delete task",
+        "Are you sure you want to delete this task?",
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
+          },
+          {
+            text: 'Delete',
+            onPress: (async () =>
+              await deleteSpecificTask(taskSubKey)
+            ),
+            style: 'destructive',
+          },
+        ]
+      )
+      
+    }
+  }
 
   const rStyle = useAnimatedStyle(() => ({
     transform: [{
@@ -157,43 +241,42 @@ export const CurrentTaskContainer: React.FC<taskContainerBoxProps> = ({ timeInte
     }]
   }))
 
-  const showDetails = () => {
-    EventRegister.emit('ShowDetails', {'taskKey': taskKey, 'taskSubKey': taskSubKey});
+  const showDetails = async () => {
+    EventRegister.emit('ShowDetails', { 'taskKey': taskKey, 'taskSubKey': await findIndexBySubKey(taskSubKey) });
   }
 
-  const ShowEditTaskScren = () => {
-    EventRegister.emit('ShowEditTaskScreen', {'taskKey': taskKey, 'taskSubKey': taskSubKey});
+  const ShowEditTaskScren = async () => {
+    EventRegister.emit('ShowEditTaskScreen', { 'taskKey': taskKey, 'taskSubKey': await findIndexBySubKey(taskSubKey) });
   }
 
   const taskTapAction = async () => {
     let taskAction = await AsyncStorage.getItem('@taskTapAction');
-    if(taskAction === '0') {
-      ShowEditTaskScren();
+    if (taskAction === '0') {
+      await ShowEditTaskScren();
     } else
-    if(taskAction === '1') {
-      setCompleted(!iscompleted);
-      await updateTaskCompletion()
-    } else 
-    {
-      showDetails()
-    }
+      if (taskAction === '1') {
+        setCompleted(!iscompleted);
+        await updateTaskCompletion()
+      } else {
+        await showDetails()
+      }
   }
 
   return (
     <View style={styles.pastTaskContainer}>
-      <TouchableWithoutFeedback onPress={async () => {setCompleted(!iscompleted); await updateTaskCompletion()}}>
-        <View style={[styles.leftRescheduleButtonStyle, {backgroundColor: theme.accent}]}>
+      <TouchableWithoutFeedback onPress={async () => { setCompleted(!iscompleted); await updateTaskCompletion() }}>
+        <View style={[styles.leftRescheduleButtonStyle, { backgroundColor: theme.accent }]}>
           <Feather name="check-circle" size={24} color="black" />
         </View>
       </TouchableWithoutFeedback>
-      
+
       <TouchableWithoutFeedback onPress={showAlert}>
         <View style={styles.rightRescheduleButtonStyle}>
           <FontAwesome name="trash-o" size={24} color="black" />
         </View>
       </TouchableWithoutFeedback>
-      <TouchableWithoutFeedback onPress={() => {ShowEditTaskScren()}}>
-        <View style={[styles.rightRescheduleButtonStyle2, {backgroundColor: theme.accent}]}>
+      <TouchableWithoutFeedback onPress={() => { ShowEditTaskScren() }}>
+        <View style={[styles.rightRescheduleButtonStyle2, { backgroundColor: theme.accent }]}>
           <Feather name="edit-3" size={24} color="black" />
         </View>
       </TouchableWithoutFeedback>
@@ -207,20 +290,29 @@ export const CurrentTaskContainer: React.FC<taskContainerBoxProps> = ({ timeInte
             <View style={[styles.curentTaskContainer, { backgroundColor: theme.accent }]} >
               {
                 (hasEndDate) ? <View style={styles.taskContainerTimeBox}>
-                  <Text style={[textStyles.tertiaryTextStyle, { fontSize: 14 }]}>{time.getHours() + ":" + a + time.getMinutes()}</Text>
+                  <Text style={[textStyles.tertiaryTextStyle, { fontSize: 14 }]}>{moment(time).format('HH:mm')}</Text>
                   <Text style={[textStyles.tertiaryTextStyle, { fontSize: 10 }]}>to</Text>
-                  <Text style={[textStyles.tertiaryTextStyle, { fontSize: 14 }]}>{endTime.getHours() + ":" + a + endTime.getMinutes()}</Text>
+                  <Text style={[textStyles.tertiaryTextStyle, { fontSize: 14 }]}>{moment(endTime).format('HH:mm')}</Text>
                 </View> : <View style={styles.taskContainerTimeBox}>
-                  <Text style={[textStyles.tertiaryTextStyle, { fontSize: 17 }]}>{time.getHours() + ":" + a + time.getMinutes()}</Text>
+                  <Text style={[textStyles.tertiaryTextStyle, { fontSize: 17 }]}>{moment(time).format('HH:mm')}</Text>
                 </View>
               }
 
               <View style={styles.taskContainerTextBox}>
-                <Text style={textStyles.tertiaryTextStyle}>{message}</Text>
+                <Text style={{
+                  color: colors.grey,
+                  fontWeight: '600',
+                  textAlign: 'center',
+                  fontSize: calculateFontSize()
+                }}>{message}</Text>
               </View>
               <View style={styles.taskContainerStatusBox}>
                 <View style={styles.blankSpace1} />
-                {info != "" && <Feather name="info" size={24} color={colors.grey} />}
+                {info != "" &&
+                  <TouchableWithoutFeedback onPress={async () => await ShowInfoAlert()}>
+                    <Feather name="info" size={24} color={colors.grey} />
+                  </TouchableWithoutFeedback>
+                }
                 {info != "" && status == -1 && <View style={styles.blankSpace1} />}
                 {
                   (iscompleted) ? <Feather name="check-circle" size={24} color={colors.grey} /> :
@@ -242,41 +334,53 @@ export const CurrentTaskContainer: React.FC<taskContainerBoxProps> = ({ timeInte
 }
 
 export const TaskContainer: React.FC<taskContainerBoxProps> = ({ timeInterval, endTimeString, message, info, status, taskKey, taskSubKey, completed }) => {
-  let tasksJSON: any[] = [];
-  const theme: any = useContext(themeContext);
-  
+
+
+
   const [iscompleted, setCompleted] = useState(completed);
 
-  let time = new Date(timeInterval);
+  const maxFontSize = 20; // Set your maximum font size
 
+  // Calculate font size based on screen height and text length
+  const calculateFontSize = () => {
+    const textLength = message.length || 1; // Avoid division by zero
+    const fontSize = screenHeight / textLength;
+
+    // Ensure the font size does not exceed the maximum
+    return Math.min(fontSize, maxFontSize);
+  };
+
+
+  const findIndexBySubKey = async (subKey: number) => {
+    let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
+    let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
+    for (let i = 0; i < tasksJSON.length; i++) {
+      if (tasksJSON[i].subKey === subKey) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  let time = new Date(timeInterval);
   let endTime = new Date();
   let hasEndDate = false;
   if (endTimeString != "no_end_date") {
     hasEndDate = true;
     endTime = new Date(endTimeString)
   }
-
   let a = '';
   if (time.getMinutes() < 10) a = "0";
+
   const translateX = useSharedValue(0);
 
   const showOptions = useSharedValue(false);
 
-  const updateTaskCompletion = async () => {
-    let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
-    let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
-    tasksJSON[taskSubKey].completed = !iscompleted;
-    stringifiedTasks = JSON.stringify(tasksJSON);
-    console.log(stringifiedTasks);
-    await AsyncStorage.setItem('@Tasks', stringifiedTasks || '[]'); 
-  }
+  const theme: any = useContext(themeContext);
 
   const panGesture = useAnimatedGestureHandler<PanGestureHandlerGestureEvent>({
     onActive: (event) => {
-      if(event.translationX > 10 || event.translationX < -10)
-      {
-        translateX.value = event.translationX
-      }
+      translateX.value = event.translationX
     },
 
     onEnd: () => {
@@ -284,6 +388,8 @@ export const TaskContainer: React.FC<taskContainerBoxProps> = ({ timeInterval, e
         showOptions.value = false;
         console.log('0');
         translateX.value = withTiming(0);
+
+
       } else if (translateX.value < screenWidth / 10) {
         showOptions.value = true;
         console.log('1');
@@ -298,111 +404,213 @@ export const TaskContainer: React.FC<taskContainerBoxProps> = ({ timeInterval, e
     },
   });
 
+  const updateTaskCompletion = async () => {
+    let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
+    let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
+    for (let i = 0; i < tasksJSON.length; i++) {
+      if (tasksJSON[i].subKey === taskSubKey) {
+        tasksJSON[i].completed = !iscompleted;
+      }
+    }
+    stringifiedTasks = JSON.stringify(tasksJSON);
+    console.log(stringifiedTasks);
+    await AsyncStorage.setItem('@Tasks', stringifiedTasks || '[]');
+  }
+
   const cancelSwipeMovement = () => {
     showOptions.value = false;
     translateX.value = withTiming(0);
   };
 
 
-  const deleteAllTasksOf = async (taskKey: number) => {
+  const deleteAllTasksOf = async () => {
+
     console.log("task key: " + taskKey);
     let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
     let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
-    console.log(tasksJSON);
-    for (let i = 0; i < tasksJSON.length; i += 1) {
+    let length = tasksJSON.length;
+    for (let i = 0; i < length; i += 1) {
+
       if (tasksJSON[i].key == taskKey) {
+        await Notifications.cancelScheduledNotificationAsync(tasksJSON[i].subKey.toString());
         tasksJSON.splice(i, 1);
+        length--;
+        i--;
       }
     }
-    console.log(tasksJSON);
+    console.log(tasksJSON.length)
+    //console.log(JSON.stringify(tasksJSON));
+
     await AsyncStorage.setItem("@Tasks", JSON.stringify(tasksJSON));
   }
 
-  const deleteSpecificTask = async (taskKey: number, taskDate: string) => { // to delete specific task we compare keys and date / time
-    console.log("task key: " + taskKey);
+  const deleteSpecificTask = async (currentTaskSubKey: number) => { // to delete specific task we compare keys and date / time
+    console.log("task key : " + currentTaskSubKey);
     let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
     let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
-    tasksJSON.forEach((task: any) => {
-
-      if (task.key == taskKey && task.taskTime == taskDate) {
-        let index: number = tasksJSON.indexOf(task, 1);
-        tasksJSON.splice(index, 1);
+    for (let i = 0; i < tasksJSON.length; i += 1) {
+      if (tasksJSON[i].subKey === taskSubKey) {
+        await Notifications.cancelScheduledNotificationAsync(tasksJSON[i].subKey.toString());
+        tasksJSON.splice(i, 1);
       }
-    });
+    };
     console.log(tasksJSON);
     await AsyncStorage.setItem("@Tasks", JSON.stringify(tasksJSON));
   }
 
-  const showAlert = () =>
+  const ShowInfoAlert = async () => {
+    let details = 'An error has occured. Apologies!';
+    let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
+    let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
+    for (let i = 0; i < tasksJSON.length; i += 1) {
+      if (tasksJSON[i].subKey === taskSubKey) {
+        details = tasksJSON[i].taskDescription;
+      }
+    };
     Alert.alert(
-      'Delete Task?',
-      'Choose if you wish to delete this task only, or all upcoming tasks of this type',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Delete this task only',
-          onPress: (async () =>
-            await deleteSpecificTask(taskKey, timeInterval)
-          ),
-          style: 'destructive',
-        },
-        {
-          text: 'Delete all tasks of this type',
-          onPress: (async () => {
-            await deleteAllTasksOf(taskKey);
-          }),
-          style: 'destructive',
-        },
-      ],
-    );
+      'Task Details',
+      details
+    )
+  }
 
+  const checkIfRecurrent = async () => {
+    let stringifiedTasks = await AsyncStorage.getItem('@Tasks');
+    let tasksJSON = JSON.parse(stringifiedTasks || '[]');
+    let count = 0;
+    for (let i = 0; i < tasksJSON.length; i++) {
+      if (tasksJSON[i].key == taskKey) {
+        count++;
+      }
+    }
+    if (count > 1) return true;
+    else return false;
+  }
+
+  const showAlert = async () => {
+    if (await checkIfRecurrent()) {
+      Alert.alert(
+        'Delete Task?',
+        'Choose if you wish to delete this task only, or all upcoming tasks of this type',
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
+          },
+          {
+            text: 'Delete this task only',
+            onPress: (async () =>
+              await deleteSpecificTask(taskSubKey)
+            ),
+            style: 'destructive',
+          },
+          {
+            text: 'Delete all tasks of this type',
+            onPress: (async () => {
+              await deleteAllTasksOf();
+            }),
+            style: 'destructive',
+          },
+        ],
+      );
+    }
+    else
+    {
+      Alert.alert(
+        "Delete task",
+        "Are you sure you want to delete this task?",
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
+          },
+          {
+            text: 'Delete',
+            onPress: (async () =>
+              await deleteSpecificTask(taskSubKey)
+            ),
+            style: 'destructive',
+          },
+        ]
+      )
+      
+    }
+  }
+  
   const rStyle = useAnimatedStyle(() => ({
     transform: [{
       translateX: translateX.value
     }]
   }))
 
-  const ShowEditTaskScren = () => {
-    EventRegister.emit('ShowEditTaskScreen', {'taskKey': taskKey, 'taskSubKey': taskSubKey});
+  const showDetails = async () => {
+    EventRegister.emit('ShowDetails', { 'taskKey': taskKey, 'taskSubKey': await findIndexBySubKey(taskSubKey)});
   }
 
-  const ShowDetails = () => {
-    EventRegister.emit('ShowDetails', {'taskSubKey' : taskSubKey});
+  const ShowEditTaskScren = async () => {
+    EventRegister.emit('ShowEditTaskScreen', { 'taskKey': taskKey, 'taskSubKey': await findIndexBySubKey(taskSubKey) });
   }
 
   const taskTapAction = async () => {
     let taskAction = await AsyncStorage.getItem('@taskTapAction');
-    if(taskAction === '0') {
-      ShowEditTaskScren();
+    if (taskAction === '0') {
+      await ShowEditTaskScren();
     } else
-    if(taskAction === '1') {
-      setCompleted(!iscompleted);
-      await updateTaskCompletion()
-    } else 
-    {
-      ShowDetails()
-    }
+      if (taskAction === '1') {
+        setCompleted(!iscompleted);
+        await updateTaskCompletion()
+      } else {
+        await showDetails()
+      }
   }
+
+  useEffect(() => {
+    const fetchTasks = async () => {
+      try {
+        const stringifiedTasks = await AsyncStorage.getItem("@Tasks");
+        const tasksJSON: any = JSON.parse(stringifiedTasks || '[]');
+        const taskIndex = tasksJSON.findIndex((task: { subKey: number; }) => task.subKey === taskSubKey);
+        if (taskIndex !== -1) {
+          setCompleted(tasksJSON[taskIndex].completed);
+        }
+      } catch (error) {
+        console.error("Error fetching tasks: ", error);
+      }
+    };
+
+    fetchTasks();
+  }, [taskSubKey]);
+
+  const toggleTaskCompletion = async () => {
+    try {
+      const stringifiedTasks = await AsyncStorage.getItem("@Tasks");
+      let tasksJSON: any = JSON.parse(stringifiedTasks || '[]');
+      const taskIndex = tasksJSON.findIndex((task: { subKey: number; }) => task.subKey === taskSubKey);
+      if (taskIndex !== -1) {
+        tasksJSON[taskIndex].completed = !completed;
+        await AsyncStorage.setItem('@Tasks', JSON.stringify(tasksJSON));
+        setCompleted(!completed);
+      }
+    } catch (error) {
+      console.error("Error toggling task completion: ", error);
+    }
+  };
 
 
   return (
-      <View style={styles.pastTaskContainer}>
-      <TouchableWithoutFeedback onPress={async () => {setCompleted(!iscompleted); await updateTaskCompletion()}}>
-        <View style={[styles.leftRescheduleButtonStyle, {backgroundColor: theme.accent}]}>
+    <View style={styles.pastTaskContainer}>
+      <TouchableWithoutFeedback onPress={async () => { setCompleted(!iscompleted); await updateTaskCompletion() }}>
+        <View style={[styles.leftRescheduleButtonStyle, { backgroundColor: theme.accent }]}>
           <Feather name="check-circle" size={24} color="black" />
         </View>
       </TouchableWithoutFeedback>
-      
+
       <TouchableWithoutFeedback onPress={showAlert}>
         <View style={styles.rightRescheduleButtonStyle}>
           <FontAwesome name="trash-o" size={24} color="black" />
         </View>
       </TouchableWithoutFeedback>
-      <TouchableWithoutFeedback onPress={() => {ShowEditTaskScren()}}>
-        <View style={[styles.rightRescheduleButtonStyle2, {backgroundColor: theme.accent}]}>
+      <TouchableWithoutFeedback onPress={() => { ShowEditTaskScren() }}>
+        <View style={[styles.rightRescheduleButtonStyle2, { backgroundColor: theme.accent }]}>
           <Feather name="edit-3" size={24} color="black" />
         </View>
       </TouchableWithoutFeedback>
@@ -410,26 +618,35 @@ export const TaskContainer: React.FC<taskContainerBoxProps> = ({ timeInterval, e
         <Animated.View style={rStyle}>
           <TouchableWithoutFeedback onPress={(showOptions.value == true) ? cancelSwipeMovement : async () => await taskTapAction()}>
             <View>
-              <View style={[styles.row, styles.pastTaskWidgetStyle, {backgroundColor: theme.bottomNavigationBar}]}>
+              <View style={[styles.row, styles.pastTaskWidgetStyle, { backgroundColor: theme.bottomNavigationBar }]}>
                 {
                   (hasEndDate) ? <View style={styles.taskContainerTimeBox}>
-                    <Text style={[textStyles.tertiaryTextStyle, { fontSize: 14 }]}>{time.getHours() + ":" + a + time.getMinutes()}</Text>
+                    <Text style={[textStyles.tertiaryTextStyle, { fontSize: 14 }]}>{moment(time).format('HH:mm')}</Text>
                     <Text style={[textStyles.tertiaryTextStyle, { fontSize: 10 }]}>to</Text>
-                    <Text style={[textStyles.tertiaryTextStyle, { fontSize: 14 }]}>{endTime.getHours() + ":" + a + endTime.getMinutes()}</Text>
+                    <Text style={[textStyles.tertiaryTextStyle, { fontSize: 14 }]}>{moment(endTime).format('HH:mm')}</Text>
                   </View> : <View style={styles.taskContainerTimeBox}>
-                    <Text style={[textStyles.tertiaryTextStyle, { fontSize: 17 }]}>{time.getHours() + ":" + a + time.getMinutes()}</Text>
+                    <Text style={[textStyles.tertiaryTextStyle, { fontSize: 17 }]}>{moment(time).format('HH:mm')}</Text>
                   </View>
                 }
                 <View style={styles.taskContainerTextBox}>
-                  <Text style={textStyles.tertiaryTextStyle}>{message}</Text>
+                  <Text style={{
+                    color: colors.grey,
+                    fontWeight: '600',
+                    textAlign: 'center',
+                    fontSize: calculateFontSize()
+                  }}>{message}</Text>
                 </View>
                 <View style={styles.taskContainerStatusBox}>
-                {info != "" && <Feather name="info" size={24} color={theme.accent} />}
-                {info != "" && status == -1 && <View style={styles.blankSpace1} />}
-                {
-                  (iscompleted) ? <Feather name="check-circle" size={24} color='green' /> :
-                    <AntDesign name="exclamationcircleo" size={24} color='red' />
-                }
+                  {info != "" &&
+                    <TouchableWithoutFeedback onPress={async () => await ShowInfoAlert()}>
+                      <Feather name="info" size={24} color={colors.grey} />
+                    </TouchableWithoutFeedback>
+                  }
+                  {info != "" && status == -1 && <View style={styles.blankSpace1} />}
+                  {
+                    (iscompleted) ? <Feather name="check-circle" size={24} color='green' /> :
+                      <AntDesign name="exclamationcircleo" size={24} color='red' />
+                  }
                 </View>
               </View>
             </View>
@@ -439,10 +656,9 @@ export const TaskContainer: React.FC<taskContainerBoxProps> = ({ timeInterval, e
       </PanGestureHandler>
 
     </View>
-    
-    
+
+
 
 
   );
 }
-

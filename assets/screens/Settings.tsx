@@ -1,4 +1,4 @@
-import { Text, View, ScrollView, Image, Dimensions, Switch } from 'react-native';
+import { Text, View, ScrollView, Image, Dimensions, Switch, Linking, Alert } from 'react-native';
 import styles from '../styles';
 import textStyles from '../textstyles';
 import { ReactNode, useCallback, useContext, useEffect, useState } from 'react';
@@ -24,7 +24,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Entypo } from '@expo/vector-icons';
 import { Feather } from '@expo/vector-icons';
 import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
-const adUnitId = TestIds.BANNER;
+
+
+const SettingsAppearanceScreenAdId = __DEV__ ? TestIds.BANNER : "ca-app-pub-3850174496442778/1591286796";
+const SettingsNotificationScreenAdId = __DEV__ ? TestIds.BANNER : "ca-app-pub-3850174496442778/4329184670";
 
 export default function SettingsPage() {
   const [selectedScreen, setSelectedScreen] = useState(0);
@@ -32,16 +35,36 @@ export default function SettingsPage() {
 
   const [themeMode, setThemeMode] = useState(themeExtract.theme == 'dark');
   const themee = themeMode ? theme.dark : theme.light;
+  const [ShowNotifications, setShowNotifications] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
-  const [tapAction, setTapAction] = useState(0);
+  const [tapAction, setTapAction] = useState(2);
   const [notificationNotice, setNotificationNotice] = useState(0)
 
   useState(async () => {
     let stringAction = await AsyncStorage.getItem('@taskTapAction');
-    setTapAction(parseInt(stringAction || '0'));
+    setTapAction(parseInt(stringAction || '2'));
     let string2Action = await AsyncStorage.getItem('@NotificationNotice');
     setNotificationNotice(parseInt(string2Action || '0'));
+    setShowNotifications((await AsyncStorage.getItem('@ShowNotifcations') === "true") || true);
   });
+
+  async function handlePress(url: string) {
+    // Checking if the link is supported for links with custom URL scheme.
+    const supported = await Linking.canOpenURL(url);
+
+    if (supported) {
+      // Opening the link with some app, if the URL scheme is "http" the web link should be opened
+      // by some browser in the mobile
+      await Linking.openURL(url);
+    } else {
+      Alert.alert(`Don't know how to open this URL: ${url}`);
+    }
+  };
+
+  async function rescheduleNotifications() {
+    // aight les do dis step by step
+  }
+
 
   function SettingsScreen() {
     return (
@@ -50,7 +73,7 @@ export default function SettingsPage() {
           <ScrollView>
 
             <View style={styles.settingsScreenTextContainer}>
-              <Text style={textStyles.primaryTextStyle}>Settings</Text>
+              <Text style={[textStyles.primaryTextStyle, { color: themee.text }]}>Settings</Text>
             </View>
 
             <TouchableOpacity onPress={() => setSelectedScreen(1)}>
@@ -63,10 +86,9 @@ export default function SettingsPage() {
                   <MaterialCommunityIcons name="theme-light-dark" size={30} color={themee.accent} />
                 </View>
                 <View style={styles.blankSpace10}></View>
-                <View style={{ flexDirection: 'column' }}>
-                  <Text style={[textStyles._secondaryTextStyle, { alignSelf: 'baseline' }]}>Appearance</Text>
-                  <Text style={{ color: colors.grey }}>Theme · Accent color</Text>
-                </View>
+
+                <Text style={[textStyles._secondaryTextStyle, { textAlign: 'left' }]}>Appearance</Text>
+
               </View>
             </TouchableOpacity>
 
@@ -79,15 +101,15 @@ export default function SettingsPage() {
                 }}>
                   <Ionicons name="notifications-outline" size={30} color={themee.accent} />
                 </View>
+
                 <View style={styles.blankSpace10}></View>
-                <View style={{ flexDirection: 'column' }}>
-                  <Text style={[textStyles._secondaryTextStyle, { alignSelf: 'baseline' }]}>Notifications</Text>
-                  <Text style={{ color: colors.grey }}>Notice · Sound · More</Text>
-                </View>
+                  
+                <Text style={[textStyles._secondaryTextStyle, { textAlign: 'left' }]}>Notifications</Text>
+
               </View>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => setSelectedScreen(3)}>
+            <TouchableOpacity onPress={async () => await handlePress("https://jovial-timepalbusiness.wordpress.com/privacy-policy-2/")}>
               <View style={[styles.settingsCategoryButton, { backgroundColor: themee.bottomNavigationBar }]}>
                 <View style={{
                   justifyContent: 'center',
@@ -102,7 +124,7 @@ export default function SettingsPage() {
               </View>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => setSelectedScreen(4)}>
+            <TouchableOpacity onPress={async () => await handlePress("https://timepal.beehiiv.com/subscribe")}>
               <View style={[styles.settingsCategoryButton, { backgroundColor: themee.bottomNavigationBar }]}>
                 <View style={{
                   justifyContent: 'center',
@@ -116,17 +138,17 @@ export default function SettingsPage() {
               </View>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => setSelectedScreen(5)}>
+            <TouchableOpacity onPress={async () => await handlePress("https://docs.google.com/forms/d/e/1FAIpQLSeXSjJC3T4XPJh2IEaopQTQf9nJ-JR_wUETqiPewKMdjj4vNg/viewform?usp=sf_links")}>
               <View style={[styles.settingsCategoryButton, { backgroundColor: themee.bottomNavigationBar }]}>
                 <View style={{
                   justifyContent: 'center',
                   alignItems: 'center',
                   marginLeft: 5
                 }}>
-                  <AntDesign name="sharealt" size={30} color={themee.accent} />
+                  <FontAwesome name="bug" size={30} color={themee.accent} />
                 </View>
                 <View style={styles.blankSpace10}></View>
-                <Text style={[textStyles._secondaryTextStyle, { textAlign: 'left' }]}>Share with friends</Text>
+                <Text style={[textStyles._secondaryTextStyle, { textAlign: 'left' }]}>Report a bug</Text>
               </View>
             </TouchableOpacity>
           </ScrollView>
@@ -142,7 +164,7 @@ export default function SettingsPage() {
         <View style={{ height: '100%', width: '100%', backgroundColor: themee.primary }}>
           <ScrollView>
             <View style={[{ flex: 1 }]}>
-              <View style={{ height: screenHeight / 4 }}>
+              <View style={{ height: screenHeight / 6 }}>
                 <TouchableOpacity onPress={() => setSelectedScreen(0)}>
                   <View style={styles.taskDetailsHeader}>
                     <Ionicons name='chevron-back' size={30} color={themee.accent} />
@@ -282,13 +304,13 @@ export default function SettingsPage() {
             </View>
             <View style={styles.blankSpace1} />
             <View style={{ justifyContent: "center", alignItems: "center", marginBottom: 15 }}>
-          <BannerAd
-            unitId={adUnitId}
-            size={'320x50'}
-          />
-        </View>
-        <View style={styles.blankSpace10} />
-        <View style={styles.blankSpace10} />
+              <BannerAd
+                unitId={SettingsAppearanceScreenAdId}
+                size={'320x50'}
+              />
+            </View>
+            <View style={styles.blankSpace10} />
+            <View style={styles.blankSpace10} />
           </ScrollView>
         </View>
 
@@ -303,7 +325,7 @@ export default function SettingsPage() {
         <View style={{ height: '100%', width: '100%', backgroundColor: themee.primary }}>
           <ScrollView>
             <View style={[{ flex: 1 }]}>
-              <View style={{ height: screenHeight / 4 }}>
+              <View style={{ height: screenHeight / 8 }}>
                 <TouchableOpacity onPress={() => setSelectedScreen(0)}>
                   <View style={styles.taskDetailsHeader}>
                     <Ionicons name='chevron-back' size={30} color={themee.accent} />
@@ -311,6 +333,31 @@ export default function SettingsPage() {
                 </TouchableOpacity>
 
               </View>
+
+
+              <View style={[styles.settingsGroupButtonTop, { backgroundColor: themee.bottomNavigationBar, borderBottomLeftRadius: screenHeight / 24, borderBottomRightRadius: screenHeight / 24 }]}>
+                <View style={{
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  marginLeft: 5,
+                  flexDirection: 'row'
+                }}>
+
+                  <View style={styles.blankSpace10}></View>
+                  <Text style={[textStyles._secondaryTextStyle, { textAlign: 'left', color: themee.text, fontWeight: '500', fontSize: 16 }]}>Show Notifications</Text>
+                </View>
+
+
+                <Switch
+                  value={ShowNotifications}
+
+                  onValueChange={async (value) => {
+                    setShowNotifications(value)
+                    await AsyncStorage.setItem('@ShowNotifications', value.toString())
+                  }}
+                />
+              </View>
+
 
 
               <View style={styles.blankSpace10} />
@@ -416,13 +463,35 @@ export default function SettingsPage() {
 
 
             </View>
-            <View style={styles.blankSpace10} />
-            <View style={{ justifyContent: "center", alignItems: "center", marginBottom: 15 }}>
-              <BannerAd
-                unitId={adUnitId}
-                size={'320x100'}
-              />
-            </View>
+
+            <View style={[styles.settingsGroupButtonTop, { backgroundColor: themee.bottomNavigationBar, borderBottomLeftRadius: screenHeight / 24, borderBottomRightRadius: screenHeight / 24 }]}>
+                <View style={{
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  marginLeft: 5,
+                  flexDirection: 'row'
+                }}>
+
+                  <View style={styles.blankSpace10}></View>
+                  <Text style={[textStyles._secondaryTextStyle, { textAlign: 'left', color: themee.text, fontWeight: '500', fontSize: 16 }]}>Regenerate notifications</Text>
+                </View>
+  
+                <View style={{
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  height: '100%'
+                }}>
+
+                  <TouchableOpacity onPress={() => {
+                    Alert.alert("What does this do?", "If your notifications are not working properly, this deletes them all and reschedules brand new notifications, just for you!");
+                  }}>
+                    <AntDesign name="questioncircleo" size={24} color={themee.text} />
+                  </TouchableOpacity>
+                  
+                </View>
+                
+              </View>
+
             <View style={styles.blankSpace10} />
             <View style={styles.blankSpace10} />
           </ScrollView>
@@ -434,102 +503,12 @@ export default function SettingsPage() {
     );
   }
 
-  function TermsAndConditionsScreen() {
-    return (
-      <GestureHandlerRootView>
-        <View style={[styles.backGround, { backgroundColor: themeMode == true ? theme.dark.primary : theme.light.primary }]}>
-          <View>
-            <TouchableOpacity onPress={() => setSelectedScreen(0)}>
-              <View style={styles.taskDetailsHeader}>
-                <Ionicons name='chevron-back' size={30} color={themee.accent} />
-              </View>
-            </TouchableOpacity>
-            <View style={styles.blankSpace10} />
-          </View>
-          <View style={[styles.settingsCategoryButton, { backgroundColor: themee.bottomNavigationBar }]}>
-            <View style={{
-              justifyContent: 'center',
-              alignItems: 'center',
-              marginLeft: 5
-            }}>
-              <Ionicons name="document-text-outline" size={30} color={themee.accent} />
-            </View>
-
-            <View style={styles.blankSpace10}></View>
-            <Text style={[textStyles._secondaryTextStyle, { textAlign: 'left' }]}>Theme</Text>
-          </View>
-        </View>
-      </GestureHandlerRootView>
-    );
-  }
-
-  function NewsletterScreen() {
-    return (
-      <GestureHandlerRootView>
-        <View style={[styles.backGround, { backgroundColor: themeMode == true ? theme.dark.primary : theme.light.primary }]}>
-          <View>
-            <TouchableOpacity onPress={() => setSelectedScreen(0)}>
-              <View style={styles.taskDetailsHeader}>
-                <Ionicons name='chevron-back' size={30} color={themee.accent} />
-              </View>
-            </TouchableOpacity>
-            <View style={styles.blankSpace10} />
-          </View>
-          <View style={[styles.settingsCategoryButton, { backgroundColor: themee.bottomNavigationBar }]}>
-            <View style={{
-              justifyContent: 'center',
-              alignItems: 'center',
-              marginLeft: 5
-            }}>
-              <Ionicons name="document-text-outline" size={30} color={themee.accent} />
-            </View>
-
-            <View style={styles.blankSpace10}></View>
-            <Text style={[textStyles._secondaryTextStyle, { textAlign: 'left' }]}>Theme</Text>
-          </View>
-        </View>
-      </GestureHandlerRootView>
-    );
-  }
-
-  function ShareScreen() {
-    return (
-      <GestureHandlerRootView>
-        <View style={[styles.backGround, { backgroundColor: themeMode == true ? theme.dark.primary : theme.light.primary }]}>
-          <View>
-            <TouchableOpacity onPress={() => setSelectedScreen(0)}>
-              <View style={styles.taskDetailsHeader}>
-                <Ionicons name='chevron-back' size={30} color={themee.accent} />
-              </View>
-            </TouchableOpacity>
-            <View style={styles.blankSpace10} />
-          </View>
-          <View style={[styles.settingsCategoryButton, { backgroundColor: themee.bottomNavigationBar }]}>
-            <View style={{
-              justifyContent: 'center',
-              alignItems: 'center',
-              marginLeft: 5
-            }}>
-              <Ionicons name="document-text-outline" size={30} color={themee.accent} />
-            </View>
-
-            <View style={styles.blankSpace10}></View>
-            <Text style={[textStyles._secondaryTextStyle, { textAlign: 'left' }]}>Theme</Text>
-          </View>
-        </View>
-      </GestureHandlerRootView>
-    );
-  }
-
   return (
 
     <View style={[styles.backGround]}>
       {
         (selectedScreen == 0) ? <SettingsScreen /> :
-          (selectedScreen == 1) ? <AppearanceScreen /> :
-            (selectedScreen == 2) ? <NotificationsScreen /> :
-              (selectedScreen == 3) ? <TermsAndConditionsScreen /> :
-                (selectedScreen == 4) ? <NewsletterScreen /> : <ShareScreen />
+          (selectedScreen == 1) ? <AppearanceScreen /> : <NotificationsScreen />
       }
     </View>
 

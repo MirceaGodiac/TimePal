@@ -49,6 +49,7 @@
     "react-native-place-picker": "^2.7.0",
     "react-native-push-notification": "^8.1.1",
     "react-native-reanimated": "~3.3.0",
+    "react-native-responsive-fontsize": "^0.5.1",
     "react-native-safe-area-context": "4.6.3",
     "react-native-screens": "~3.22.0",
     "react-native-select-contact": "^1.6.3",

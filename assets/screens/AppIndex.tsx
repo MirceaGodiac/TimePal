@@ -33,7 +33,7 @@ type RootStackParamList = {
   EnterName: undefined;
   Loading: undefined;
   EditTask: { taskSubKey: number, taskKey: number, taskData: any };
-  TaskDetails: {taskSubKey: number, isOpenedByNotification: boolean}
+  TaskDetails: { taskSubKey: number, isOpenedByNotification: boolean }
 };
 
 type RootTabNavigatorParamList = {
@@ -57,28 +57,32 @@ function AppIndex({ route, navigation }: Props) {
 
   const [notificationDescription, setNotificationDescription] = useState({ title: 'Loading...', description: 'Loading...', time: 'Loading...' });
 
-  const [openedByNotification, setOpenedByNotification] = useState(false);
-  const _setOpenedByNotification = () => {
-    setOpenedByNotification(!openedByNotification)
-  }
-
   const Tab = createBottomTabNavigator<RootTabNavigatorParamList>();
 
-  const checkForNotificationResponse = () => {
-    const subscription = Notifications.addNotificationResponseReceivedListener(response => {
-      navigation.navigate("TaskDetails", {taskSubKey: response.notification.request.content.data.info.taskSubKey, isOpenedByNotification: true})
+  const findIndexBySubKey = async (subKey: number) => {
+    let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
+    let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
+    for (let i = 0; i < tasksJSON.length; i++) {
+      if (tasksJSON[i].subKey == subKey) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  const checkForNotificationResponse = async () => {
+    const subscription = Notifications.addNotificationResponseReceivedListener(async response => {
+      navigation.navigate("TaskDetails", { taskSubKey: await findIndexBySubKey(response.notification.request.content.data.info.taskSubKey), isOpenedByNotification: true })
     });
     return () => subscription.remove();
   }
-
+  
   if (currentScreen == 0) {
-    if (showAd == 4) {
+    if (showAd == 5) {
       showAd = 1;
     }
     else showAd++;
   }
-
-  checkForNotificationResponse();
 
   useEffect(() => {
     const eventListener = EventRegister.addEventListener('ShowEditTaskScreen', async (data) => {
@@ -88,11 +92,11 @@ function AppIndex({ route, navigation }: Props) {
       navigation.navigate('EditTask', { taskKey: data['taskKey'], taskSubKey: data['taskSubKey'], taskData: tasksJSON[data['taskSubKey']] })
     }) as string;
 
-    
-
     const eventListener2 = EventRegister.addEventListener('ShowDetails', (data) => {
-      navigation.navigate("TaskDetails", {taskSubKey:data['taskSubKey'], isOpenedByNotification: false})
+      navigation.navigate("TaskDetails", { taskSubKey: data['taskSubKey'], isOpenedByNotification: false })
     }) as string;
+    
+    checkForNotificationResponse();
 
     return () => {
       EventRegister.removeEventListener(eventListener);
@@ -121,12 +125,12 @@ function AppIndex({ route, navigation }: Props) {
             tabBarShowLabel: false,
             unmountOnBlur: true,
             tabBarIcon: ({ focused }) => {
-              return <GestureHandlerRootView>
-                  <View style={{ height: 30, width: 30 }}>
-                    <AntDesign name="home" size={24} color={(focused) ? theme.accent : colors.white} />
-                  </View>
-              </GestureHandlerRootView>
-                ;
+              return (
+                <View style={{ height: 30, width: 30 }}>
+                  <AntDesign name="home" size={24} color={(focused) ? theme.accent : colors.white} />
+                </View>
+
+              );
             }
           }} />
           <Tab.Screen name="Calendar" component={CalendarPage} options={{
@@ -165,7 +169,7 @@ function AppIndex({ route, navigation }: Props) {
             headerShown: false,
             tabBarShowLabel: false,
             unmountOnBlur: true,
-            tabBarIcon: ({focused}) => {
+            tabBarIcon: ({ focused }) => {
               return (
                 <View style={{ height: 30, width: 30 }}>
                   <MaterialIcons name="backup" size={24} color={(focused) ? theme.accent : colors.white} />
@@ -178,9 +182,9 @@ function AppIndex({ route, navigation }: Props) {
             tabBarShowLabel: false,
             tabBarIcon: ({ focused }) => {
               return (
-                  <View style={{ height: 30, width: 30 }}>
-                    <Ionicons name="settings" size={24} color={(focused) ? theme.accent : colors.white} />
-                  </View>
+                <View style={{ height: 30, width: 30 }}>
+                  <Ionicons name="settings" size={24} color={(focused) ? theme.accent : colors.white} />
+                </View>
               );
             }
           }} />

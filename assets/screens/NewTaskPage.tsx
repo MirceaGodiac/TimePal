@@ -1,4 +1,5 @@
 import { Text, View, ScrollView, Image, TextInput, TouchableWithoutFeedback, Dimensions, Switch, Alert } from 'react-native';
+import { StyleSheet } from 'react-native';
 import styles from '../styles';
 import textStyles from '../textstyles';
 import { ReactNode, useCallback, useContext, useEffect, useState } from 'react';
@@ -35,11 +36,32 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { selectContactPhone } from 'react-native-select-contact';
 import { PermissionsAndroid, Platform } from 'react-native';
 import { Divider } from 'react-native-paper';
+import moment from 'moment';
 
 const screenHeight = Dimensions.get('window').height;
 const screenWidth = Dimensions.get('window').width;
 
 const months: string[] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+const requestNotificationPermission = async () => {
+  try {
+    const granted = await PermissionsAndroid.request(
+      PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+      {
+        title: 'Allow Timepal to post notifications?',
+        message:
+          'We need this permition to be able to' +
+          'remind you when your tasks are due!',
+        buttonNeutral: 'Ask Me Later',
+        buttonNegative: 'Cancel',
+        buttonPositive: 'OK',
+      },
+    );
+  } catch (err) {
+    console.warn(err);
+  }
+};
+
 
 type RootStackParamList = {
   Home: undefined;
@@ -86,43 +108,30 @@ export default function NewTaskPage({ route, navigation }: Props) {
   const [showEndTimePicker, setShowEndTimePicker] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
 
-  const [timeMode, setTimeMode] = useState('Pick a time for your task');
-  const [dateMode, setDateMode] = useState('Pick a date for your task');
-  const [endTimeMode, setEndTimeMode] = useState('Pick an end time for your task!');
+  const [timeMode, setTimeMode] = useState('Select a time');
+  const [dateMode, setDateMode] = useState('Select a date');
 
   const [hasEndDate, setHasEndDate] = useState(false);
 
   const [showDurationPicker, setShowDurationPicker] = useState(false);
 
-  const [duration, setDuration] = useState({ hours: 0, minutes: 0 })
-
   const [selectedDuration, setSelectedDuration] = useState(0);
-
-  const toggleSwitch = () => {
-    setHasEndDate(previousState => !previousState);
-    setSelectedDuration(0);
-    let _endTime = new Date(time);
-    _endTime.setMinutes(_endTime.getMinutes() + 10);
-    setEndTime(_endTime);
-  }
 
   const onChangeTime = (e: any, selectedTime: any) => {
     setTime(selectedTime);
     setShowTimePicker(false);
-    setTimeMode(selectedTime.getHours().toString() + " : " + selectedTime.getMinutes().toString());
+    setTimeMode(moment(selectedTime).format('HH:mm'));
   }
 
   const onChangeDate = (e: any, selectedDate: any) => {
     setDate(selectedDate);
     setShowDatePicker(false);
     setDateMode(selectedDate.getFullYear().toString() + ' / ' + months[selectedDate.getMonth()] + ' / ' + selectedDate.getDate().toString());
-
   }
 
   const onChangeEndTime = (e: any, selectedTime: any) => {
     setEndTime(selectedTime);
     setShowEndTimePicker(false);
-    setEndTimeMode(selectedTime.getHours().toString() + " : " + selectedTime.getMinutes().toString());
   }
 
   const showDateMode = () => {
@@ -135,10 +144,6 @@ export default function NewTaskPage({ route, navigation }: Props) {
 
   const _showTimePicker = () => {
     setShowTimePicker(true);
-  }
-
-  const _showEndTimePicker = () => {
-    setShowEndTimePicker(true);
   }
 
   const _setAddDescription = () => {
@@ -158,8 +163,8 @@ export default function NewTaskPage({ route, navigation }: Props) {
   const repeat2 = [
     { key: 1, value: 'Weekly' },
     { key: 2, value: 'Every other week' },
-    { key: 3, value: 'Every three weeks'},
-    { key: 4, value: 'Monthly'}
+    { key: 3, value: 'Every three weeks' },
+    { key: 4, value: 'Monthly' }
   ]
 
   const repeat3 = [
@@ -196,8 +201,52 @@ export default function NewTaskPage({ route, navigation }: Props) {
     setTasks(tasksJSON);
   }
 
-
   async function scheduleTasks() {
+    let taskOverlapping = false;
+
+    let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
+    let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
+
+    function dateRangeOverlaps(a_start: Date, a_end: Date, b_start: Date, b_end: Date): boolean {
+      if (a_start <= b_start && b_start <= a_end)
+        return true; // b starts in a
+      if (a_start <= b_end && b_end <= a_end)
+        return true; // b ends in a
+      if (b_start < a_start && a_end < b_end)
+        return true; // a in b
+
+      return false;
+    }
+
+    // Function to check if a task overlaps with other tasks
+    function isTaskOverlapping() {
+
+      if (selectedDuration == 0) return false;/// TODO implement non duration tasks overlap detection
+
+      let complete_date = date;
+      complete_date.setHours(time.getHours());
+      complete_date.setMinutes(time.getMinutes());
+      endTime.setFullYear(date.getFullYear());
+      endTime.setMonth(date.getMonth());
+      endTime.setDate(date.getDate());
+      console.log("Complete date: " + complete_date + " and complete end date: " + endTime);
+
+      for (let task of tasksJSON) {
+        if (task.taskEndTime != 'no_end_date') {
+          /// we have an end date, so let's compare
+          if (dateRangeOverlaps(complete_date, endTime, new Date(task.taskTime), new Date(task.taskEndTime))) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+
+
+    let scheduleNotification = await AsyncStorage.getItem('@ShowNotifications') || 'true';
+    if (await AsyncStorage.getItem("@ShowNotifications") === 'true')
+      await requestNotificationPermission();
     if (text == "") {
       alert('Please give a name for your task, it really wants one!');
       return;
@@ -210,7 +259,7 @@ export default function NewTaskPage({ route, navigation }: Props) {
     let current_sub_key = Number(await AsyncStorage.getItem('@SubKey') || '0');
     // first, get today's date
     const today_date = new Date();
-    const sunday_date = new Date(today_date);
+    const sunday_date = new Date();
 
 
     // get the date of the sunday in this week
@@ -219,23 +268,12 @@ export default function NewTaskPage({ route, navigation }: Props) {
     }
     setSelectedDays(selectedDays.sort((n1, n2) => n1 - n2));
 
+    let notice = Number(await AsyncStorage.getItem('@NotificationNotice') || '15');
+
+
     // then, cycle weeks until we get to the desired end spot
     for (var i = 0; i < repeat3[repeatFor - 1].nrOfWeeks; i += repeat2[repeatEvery - 1].key) {
       const tasksList = new Array<{ taskName: string; taskTime: string; taskEndTime: string, taskDescription: string; key: number; subKey: number; completed: boolean }>;
-      // we already have a list of date values, so we'll just do a foreach and create a task for each one
-      // set the day to next sunday (except if its the first week being scheduled) and skip weeks (if it is selected)
-      for (var j = 0; j < repeat2[repeatEvery - 1].key; j++) {
-        // cycle weekdays
-        while (sunday_date.getDay() != 0 && i != 0) {
-          sunday_date.setDate(sunday_date.getDate() + 1);
-        }
-        // set it to monday for the loop to continue
-        sunday_date.setDate(sunday_date.getDate() + 1);
-      }
-
-      // set it back to sunday
-      sunday_date.setDate(sunday_date.getDate() - 1);
-
 
 
       selectedDays.forEach(async (day) => {
@@ -244,16 +282,24 @@ export default function NewTaskPage({ route, navigation }: Props) {
         while (sunday_date.getDay() != day) {
           sunday_date.setDate(sunday_date.getDate() + 1);
         }
+
         // set the time to the selected one
+
         sunday_date.setHours(time.getHours());
         sunday_date.setMinutes(time.getMinutes());
 
         // Alright, we have a date for a task, yaay!
+
         // then, create the task!
         // ima log it for now cuz I gotta make sure it work
         console.log("added task: " + text + " on time: " + sunday_date.getFullYear() + " / " + sunday_date.getDate() + " / " + days[sunday_date.getDay()].value);
         // then, finally, add the task to the memory!!!!!
         let endTimeString = (hasEndDate) ? endTime.toString() : 'no_end_date';
+
+        /// check if task overlaps or anything
+        /// check only if the user hasn't said that he wants to proceed
+
+
         tasksList.push({ taskName: text, taskTime: sunday_date.toString(), taskEndTime: endTimeString, taskDescription: descriptionText, key: current_key, subKey: current_sub_key, completed: false });
 
         // Oh and schedule a notification for the task
@@ -263,15 +309,44 @@ export default function NewTaskPage({ route, navigation }: Props) {
         if (descriptionText != '') {
           TimeText = TimeText + " to " + endTime.getHours() + endTime.getMinutes();
         }
-        let notice = Number(await AsyncStorage.getItem('@NotificationNotice') || '0');
-        PushNotifications.schedulePushNotification("TimePal", text, sunday_date, { taskSubKey: current_sub_key }, current_sub_key, notice);
+
+        if (scheduleNotification === 'true') {
+          console.log('scheduled notification');
+          PushNotifications.schedulePushNotification("TimePal", text, sunday_date, { taskSubKey: current_sub_key }, current_sub_key, notice);
+        }
         current_sub_key++;
         console.log(tasksList);
       });
       await addTask(tasksList);
       // DONNEEE!
-      //Now, set the key +1 for next tasks
+
+      // we already have a list of date values, so we'll just do a foreach and create a task for each one
+      // set the day to next sunday (except if its the first week being scheduled) and skip weeks (if it is selected)
+
+      if (repeat2[repeatEvery - 1].key == 0) {
+        /// set it for next week's sunday
+        if (sunday_date.getDay() == 0) sunday_date.setDate(sunday_date.getDate() + 1);
+        while (sunday_date.getDay() != 0) {
+          sunday_date.setDate(sunday_date.getDate() + 1);
+        }
+      }
+      else {
+        if (sunday_date.getDay() == 0) sunday_date.setDate(sunday_date.getDate() + 1);
+        for (var j = 0; j < repeat2[repeatEvery - 1].key; j++) {
+          // cycle weekdays
+          while (sunday_date.getDay() != 0) {
+            sunday_date.setDate(sunday_date.getDate() + 1);
+          }
+          // set it to monday for the loop to continue
+          sunday_date.setDate(sunday_date.getDate() + 1);
+        }
+        // set it back to sunday
+        sunday_date.setDate(sunday_date.getDate() - 1);
+      }
+
+
     }
+    //Now, set the key +1 for next tasks
     await AsyncStorage.setItem("@CurrentKey", (current_key + 1).toString());
     await AsyncStorage.setItem("@SubKey", (current_sub_key).toString());
     alert('Task Created Succesfully')
@@ -279,19 +354,104 @@ export default function NewTaskPage({ route, navigation }: Props) {
   }
 
   async function ScheduleOneTimeTask() {
+    if (text == "") {
+      alert('Please give a name for your task, it really wants one!');
+      return;
+    }
+
+    let scheduleNotification = await AsyncStorage.getItem('@ShowNotifications') || 'true';
     let current_key = Number(await AsyncStorage.getItem('@CurrentKey') || '0');
     let current_sub_key = Number(await AsyncStorage.getItem('@SubKey') || '0');
     let complete_date = date;
     complete_date.setHours(time.getHours());
     complete_date.setMinutes(time.getMinutes());
-    let endTimeString = (hasEndDate) ? endTime.toString() : 'no_end_date';
+
+    let complete_end_date = date;
+    complete_end_date.setHours(endTime.getHours());
+    complete_end_date.setMinutes(endTime.getMinutes());
+    let endTimeString = (hasEndDate) ? complete_end_date.toString() : 'no_end_date';
+
+    let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
+    let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
+
+    function dateRangeOverlaps(a_start: Date, a_end: Date, b_start: Date, b_end: Date): boolean {
+      if (a_start <= b_start && b_start <= a_end)
+        return true; // b starts in a
+      if (a_start <= b_end && b_end <= a_end)
+        return true; // b ends in a
+      if (b_start < a_start && a_end < b_end)
+        return true; // a in b
+
+      return false;
+    }
+
+    // Function to check if a task overlaps with other tasks
+    function isTaskOverlapping() {
+      let complete_date = date;
+
+      complete_date.setHours(time.getHours());
+      complete_date.setMinutes(time.getMinutes());
+      if (selectedDuration == 0) return false;/// TODO implement non duration tasks overlap detection
+
+      
+      let complete_end_date = (selectedDuration != 0) ? new Date(endTime) : complete_date
+      complete_end_date.setFullYear(date.getFullYear());
+      complete_end_date.setMonth(date.getMonth());
+      complete_end_date.setDate(date.getDate());
+      console.log("Complete date: " + complete_date + " and complete end date: " + complete_end_date);
+
+      for (let task of tasksJSON) {
+        if (task.taskEndTime != 'no_end_date') {
+          /// we have an end date, so let's compare
+          if (dateRangeOverlaps(complete_date, complete_end_date, new Date(task.taskTime), new Date(task.taskEndTime))) {
+            return true;
+          }
+        }
+
+      }
+      return false;
+    }
+
+    if (isTaskOverlapping()) {
+      const userResponse = await new Promise((resolve) => {
+        Alert.alert(
+          'Oops!',
+          'It seems that this task overlaps with another one, do you wish to proceed anyway?',
+          [
+            {
+              text: 'Cancel',
+              onPress: () => resolve(false), // Resolves with false if 'Cancel' is pressed
+              style: 'cancel',
+            },
+            {
+              text: 'Continue anyway',
+              onPress: () => resolve(true), // Resolves with true if 'Continue anyway' is pressed
+              style: 'destructive',
+            },
+          ],
+        );
+      });
+
+      if (!userResponse) {
+        return; // Return without further execution
+      }
+    }
+
     let task = { taskName: text, taskTime: complete_date.toString(), taskEndTime: endTimeString, taskDescription: descriptionText, key: current_key, subKey: current_sub_key, completed: false };
     let TimeText = time.getHours() + " : " + time.getMinutes();
     if (descriptionText != '') {
       TimeText = TimeText + " to " + endTime.getHours() + endTime.getMinutes();
     }
-    let notice = Number(await AsyncStorage.getItem('@NotificationNotice') || '0');
-    schedulePushNotification("TimePal", "In 15 minutes: " + text, complete_date, { taskSubKey: current_sub_key }, current_sub_key, notice);
+
+
+
+    if (scheduleNotification === 'true') {
+      console.log('scheduled notification');
+      let notice = Number(await AsyncStorage.getItem('@NotificationNotice') || '15');
+      PushNotifications.schedulePushNotification("TimePal", text, complete_date, { taskSubKey: current_sub_key }, current_sub_key, notice);
+    }
+
+
     await addTask([task]);
     console.log("complete date: " + complete_date);
     await AsyncStorage.setItem("@CurrentKey", (current_key + 1).toString());
@@ -306,7 +466,7 @@ export default function NewTaskPage({ route, navigation }: Props) {
         <View style={styles.imageContainer}>
           {
             (theme.theme == 'dark') ? <Image source={require('../logo.png')} style={styles.imageStyle} /> :
-              <Image source={require('../logoWhite.png')} style={styles.imageStyle} />
+              <Image source={require('../timepalLogoBlue.png')} style={styles.imageStyle} />
           }
           <View style={styles.blankSpace1}></View>
 
@@ -365,18 +525,16 @@ export default function NewTaskPage({ route, navigation }: Props) {
           <MaterialIcons name="title" size={35} color={theme.accent} />
           <View style={{ height: '100%' }}>
             <TextInput
-              style={[styles.newTaskInputStyle, { fontSize: 13, color: theme.text }]}
+              style={[styles.newTaskInputStyle, { fontSize: 13, color: theme.text, width: screenWidth * (0.7) }]}
               cursorColor={theme.text}
-              placeholder="Give this mission a name"
+              placeholder="Give this mission a name!"
               placeholderTextColor={theme.text}
               keyboardType="default"
               selectionColor={colors.white}
               value={text}
               onChangeText={onChangeText}
-
             />
             <View style={{ width: screenWidth * (0.7), backgroundColor: theme.accent, height: 1 }} />
-
           </View>
         </View>
 
@@ -421,7 +579,7 @@ export default function NewTaskPage({ route, navigation }: Props) {
                 inputStyles={{ color: theme.text }}
                 dropdownStyles={styles.dropdownStyle}
                 dropdownTextStyles={{ color: theme.text }}
-                defaultOption={{ key: '1', value: 'Every week' }}
+                defaultOption={{ key: '1', value: 'Weekly' }}
                 search={false}
                 arrowicon={<MaterialIcons name="keyboard-arrow-down" size={24} color={theme.text} />}
 
@@ -527,9 +685,9 @@ export default function NewTaskPage({ route, navigation }: Props) {
           </TouchableWithoutFeedback>
           <View style={{ height: '100%' }}>
             <TextInput
-              style={[styles.newTaskInputStyle, { fontSize: 13, color: theme.text }]}
+              style={[styles.newTaskInputStyle, { fontSize: 13, color: theme.text, width: screenWidth * (0.7) }]}
               cursorColor={theme.text}
-              placeholder="Tell your future self some details"
+              placeholder="Add Notes (or don't)"
               placeholderTextColor={theme.text}
               keyboardType="default"
               selectionColor={colors.white}
@@ -542,57 +700,79 @@ export default function NewTaskPage({ route, navigation }: Props) {
           </View>
         </View>
 
-        
-        <View style={{ flex: 1, padding: 10, flexDirection: 'row', justifyContent: 'flex-start', paddingTop: 20 }}>
-                    <Text style={[textStyles._secondaryTextStyle, { color: theme.text }]}>Duration</Text>
-                </View>
-                <View style={styles.newTaskSelectTimeButton}>
-                    <TouchableWithoutFeedback onPress={() => {
-                        setSelectedDuration(0);
-                        setHasEndDate(false);
-                    }}>
-                        <View style={{ backgroundColor: (selectedDuration == 0) ? theme.accent : theme.bottomNavigationBar, padding: 15, borderRadius: 10 }}>
-                            <Text style={{ color: colors.white, fontWeight: '600' }}>
-                                None
-                            </Text>
-                        </View>
-                    </TouchableWithoutFeedback>
 
-                    <TouchableWithoutFeedback onPress={() => {
-                        setSelectedDuration(1);
-                        let _endTime = new Date(time);
-                        _endTime.setMinutes(_endTime.getMinutes() + 30);
-                        setEndTime(_endTime);
-                    }}>
-                        <View style={{ backgroundColor: (selectedDuration == 1) ? theme.accent : theme.bottomNavigationBar, padding: 15, borderRadius: 10 }}>
-                            <Text style={{ color: colors.white, fontWeight: '600' }}>
-                                30 Min
-                            </Text>
-                        </View>
-                    </TouchableWithoutFeedback>
-                    <TouchableWithoutFeedback onPress={() => {
-                        setSelectedDuration(2);
-                        let _endTime = new Date(time);
-                        _endTime.setHours(_endTime.getHours() + 1);
-                        setEndTime(_endTime);
-                    }}>
-                        <View style={{ backgroundColor: (selectedDuration == 2) ? theme.accent : theme.bottomNavigationBar, padding: 15, borderRadius: 10 }}>
-                            <Text style={{ color: colors.white, fontWeight: '600' }}>
-                                60 Min
-                            </Text>
-                        </View>
-                    </TouchableWithoutFeedback>
-                    <TouchableWithoutFeedback onPress={() => {
-                        setShowDurationPicker(!showDurationPicker);
-                        setSelectedDuration(3);
-                    }}>
-                        <View style={{ backgroundColor: (selectedDuration == 3) ? theme.accent : theme.bottomNavigationBar, padding: 15, borderRadius: 10 }}>
-                            <Text style={{ color: colors.white, fontWeight: '600' }}>
-                                Custom
-                            </Text>
-                        </View>
-                    </TouchableWithoutFeedback>
-                </View>
+        <View style={{ flex: 1, padding: 10, flexDirection: 'row', justifyContent: 'flex-start', paddingTop: 20 }}>
+          <Text style={[textStyles._secondaryTextStyle, { color: theme.text }]}>Duration</Text>
+        </View>
+        <View style={styles2.newTaskSelectTimeButtonContainer}>
+          <TouchableWithoutFeedback
+            onPress={() => {
+              setSelectedDuration(0);
+              setHasEndDate(false);
+            }}
+            style={styles.newTaskSelectTimeButton}>
+            <View
+              style={[
+                styles2.newTaskSelectTimeButtonInner,
+                { backgroundColor: selectedDuration === 0 ? theme.accent : theme.bottomNavigationBar },
+              ]}>
+              <Text style={styles2.newTaskSelectTimeButtonText}>None</Text>
+            </View>
+          </TouchableWithoutFeedback>
+
+          <TouchableWithoutFeedback
+            onPress={() => {
+              setSelectedDuration(1);
+              let _endTime = new Date(time);
+              _endTime.setMinutes(_endTime.getMinutes() + 30);
+              setEndTime(_endTime);
+              setHasEndDate(true);
+            }}
+            style={styles.newTaskSelectTimeButton}>
+            <View
+              style={[
+                styles2.newTaskSelectTimeButtonInner,
+                { backgroundColor: selectedDuration === 1 ? theme.accent : theme.bottomNavigationBar },
+              ]}>
+              <Text style={styles2.newTaskSelectTimeButtonText}>30 Min</Text>
+            </View>
+          </TouchableWithoutFeedback>
+
+          <TouchableWithoutFeedback
+            onPress={() => {
+              setSelectedDuration(2);
+              let _endTime = new Date(time);
+              _endTime.setHours(_endTime.getHours() + 1);
+              setEndTime(_endTime);
+              setHasEndDate(true);
+            }}
+            style={styles.newTaskSelectTimeButton}>
+            <View
+              style={[
+                styles2.newTaskSelectTimeButtonInner,
+                { backgroundColor: selectedDuration === 2 ? theme.accent : theme.bottomNavigationBar },
+              ]}>
+              <Text style={styles2.newTaskSelectTimeButtonText}>60 Min</Text>
+            </View>
+          </TouchableWithoutFeedback>
+
+          <TouchableWithoutFeedback
+            onPress={() => {
+              setShowDurationPicker(!showDurationPicker);
+              setSelectedDuration(3);
+              setHasEndDate(true);
+            }}
+            style={styles.newTaskSelectTimeButton}>
+            <View
+              style={[
+                styles2.newTaskSelectTimeButtonInner,
+                { backgroundColor: selectedDuration === 3 ? theme.accent : theme.bottomNavigationBar },
+              ]}>
+              <Text style={styles2.newTaskSelectTimeButtonText}>Custom</Text>
+            </View>
+          </TouchableWithoutFeedback>
+        </View>
+
 
         <TimerPickerModal
           visible={showDurationPicker}
@@ -635,3 +815,24 @@ export default function NewTaskPage({ route, navigation }: Props) {
   );
 }
 
+const styles2 = StyleSheet.create({
+  newTaskSelectTimeButtonContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 10, // Adjust as needed
+  },
+  newTaskSelectTimeButton: {
+    flex: 1,
+    marginHorizontal: 5, // Adjust as needed
+  },
+  newTaskSelectTimeButtonInner: {
+    padding: 15,
+    borderRadius: 10,
+  },
+  newTaskSelectTimeButtonText: {
+    color: colors.white,
+    fontWeight: '600',
+    textAlign: 'center', // Centers text horizontally
+  },
+});

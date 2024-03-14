@@ -1,64 +1,108 @@
-import { Text, View, Image, TouchableWithoutFeedback, SafeAreaView, Animated } from 'react-native';
-import styles from '../styles';
-import textStyles from '../textstyles';
-import { useContext, useRef, useState } from 'react';
+import { Text, View, Image, TouchableWithoutFeedback, ScrollView, Dimensions, BackHandler } from 'react-native';
+import { useEffect, useState, useContext, useRef } from 'react';
 import React from 'react';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
-import colors from '../colors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { TaskContainer } from '../taskContainers';
-import { GestureHandlerRootView, NativeViewGestureHandler, ScrollView } from 'react-native-gesture-handler';
 import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 import { Ionicons } from "@expo/vector-icons";
-const adUnitId = TestIds.BANNER;
+import moment from 'moment';
+import { createStackNavigator } from '@react-navigation/stack';
+import { NavigationContainer, useFocusEffect } from '@react-navigation/native';
 import themeContext from '../config/themeContext';
+import styles from '../styles';
+import textStyles from '../textstyles';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { TaskContainer } from '../taskContainers';
+import colors from '../colors';
+
+const Stack = createStackNavigator();
+
+
+const screenHeight = Dimensions.get('window').height;
+const screenWidth = Dimensions.get('window').width;
+
 const months: string[] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
+const adUnitId = __DEV__ ? TestIds.BANNER : "ca-app-pub-3850174496442778/2032788858";
+const tasksScreenAdUnitId = __DEV__ ? TestIds.BANNER : "ca-app-pub-3850174496442778/1267907063";
 
-export default function CalendarPage() {
+interface Task {
+  taskName: string;
+  taskDescription: string;
+  taskTime: Date;
+  key: string;
+  subKey: string;
+  completed: boolean;
+  taskEndTime: string;
+}
+
+export default function CalendarPage({ navigation }: { navigation: any }) {
 
   const [date, setDate] = useState('');
-  const theme: any = useContext(themeContext);
+
   const [isLoading, setIsLoading] = useState(true);
-  const [showTasks, setShowTasks] = useState(false);
+  const [calendarLoading, setCalendarLoading] = useState(true);
+  const [highlightedDates, setHighlightedDates] = useState<{ [date: string]: { marked: boolean; disableTouchEvent: boolean; selectedDotColor: string } }>({});
 
+  const fetchTasks = async () => {
+    try {
+      let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
+      let tasksJSON: Task[] = JSON.parse(stringifiedTasks || '[]');
 
+      let newHighlightedDates: { [date: string]: { marked: boolean; disableTouchEvent: boolean; selectedDotColor: string } } = {};
+      tasksJSON.forEach(task => {
+        const dateKey = moment(task.taskTime).format('YYYY-MM-DD');
+        newHighlightedDates = {
+          ...newHighlightedDates,
+          [dateKey]: { marked: true, disableTouchEvent: false, selectedDotColor: 'orange' },
+        };
+      });
 
-  function CalendarScreen() {
+      setHighlightedDates(newHighlightedDates);
+      setCalendarLoading(false);
+    } catch (error) {
+      console.error('Error fetching tasks:', error);
+    }
+  };
+
+  useEffect(() => {
+    fetchTasks();
+  }, []);
+
+  const CalendarScreen = () => {
+    const theme: any = useContext(themeContext);
     return (
-
       <View style={[styles.backGround, { backgroundColor: theme.primary }]}>
         <View style={styles.imageContainer}>
           {
             (theme.theme == 'dark') ? <Image source={require('../logo.png')} style={styles.imageStyle} /> :
-              <Image source={require('../logoWhite.png')} style={styles.imageStyle} />
+              <Image source={require('../timepalLogoBlue.png')} style={styles.imageStyle} />
           }
           <View style={styles.blankSpace1}></View>
         </View>
-        <Calendar
-          // Customize the appearance of the calendar
-          style={{
-            height: 375,
-            marginTop: 60,
-          }}
-          theme={{
-            backgroundColor: theme.primary,
-            calendarBackground: theme.primary,
-            dayTextColor: theme.text,
-            todayTextColor: theme.accent,
-            arrowColor: theme.accent,
-            selectedDayBackgroundColor: theme.accent,
-            dotColor: theme.accent,
-          }}
-
-          // Callback that gets called when the user selects a day
-          onDayPress={day => {
-            setDate(new Date(day.timestamp).toString());
-            setShowTasks(true);
-          }}
-
-          hideExtraDays={true} />
-
+        {!calendarLoading && (
+          <Calendar
+            style={{
+              height: 375,
+              marginTop: 60,
+            }}
+            theme={{
+              backgroundColor: theme.primary,
+              calendarBackground: theme.primary,
+              dayTextColor: theme.text,
+              todayTextColor: theme.accent,
+              arrowColor: theme.accent,
+              selectedDayBackgroundColor: theme.accent,
+              dotColor: theme.accent,
+            }}
+            onDayPress={day => {
+              setDate(new Date(day.timestamp).toString());
+              navigation.navigate('TasksScreen');
+            }}
+            markedDates={highlightedDates}
+            hideExtraDays={true}
+          />
+        )}
         <View style={{ justifyContent: "center", alignItems: "center", marginBottom: 15 }}>
           <BannerAd
             unitId={adUnitId}
@@ -71,10 +115,8 @@ export default function CalendarPage() {
     );
   }
 
-
-
   function TasksScreen() {
-
+    const theme: any = useContext(themeContext);
     const [tasks, setTasks] = useState<any[]>([]);
     const extractTasks = async () => {
       const today_date = new Date(date)
@@ -96,7 +138,15 @@ export default function CalendarPage() {
 
       });
 
-
+      for (let i = 0; i < today_tasks.length - 1; i++) {
+        for (let j = i + 1; j < today_tasks.length; j++) {
+          if (new Date(today_tasks[i].taskTime) > new Date(today_tasks[j].taskTime)) {
+            let aux = today_tasks[i];
+            today_tasks[i] = today_tasks[j];
+            today_tasks[j] = aux;
+          }
+        }
+      }
       setTasks(today_tasks);
 
       setIsLoading(false);
@@ -109,21 +159,26 @@ export default function CalendarPage() {
       return tasks.map((task: any, index: any) => {
         if (isLoading) {
           return (
-            <View>
-              <Text style={textStyles.primaryTextStyle}>Loading...</Text>
+            <View key={index}>
+              <Text key={index} style={textStyles.primaryTextStyle}>Loading...</Text>
             </View>
           );
         }
         else {
           return (
-
-
-            <View key={task.index} style={styles.column}>
-              <TaskContainer simultaneousHandlers={ScrollRef} message={task.taskName} info={task.taskDescription} endTimeString={task.taskEndTime} status={-1} timeInterval={task.taskTime} taskKey={task.key} taskSubKey={task.subKey} completed={task.completed} />
+            <View key={index} style={styles.column}>
+              <TaskContainer
+                key={index}
+                message={task.taskName}
+                info={task.taskDescription}
+                status={-1}
+                timeInterval={task.taskTime}
+                taskKey={task.key}
+                endTimeString={task.taskEndTime}
+                taskSubKey={task.subKey}
+                completed={task.completed}
+              />
             </View>
-
-
-
           )
         }
 
@@ -131,76 +186,90 @@ export default function CalendarPage() {
       )
     }
     const hideTasks = () => {
-      setShowTasks(false)
+      navigation.navigate('CalendarScreen');
     }
+
+    const useFocusEffect = (isSelectionModeEnabled: () => boolean, disableSelectionMode: () => void) => {
+      useEffect(() => {
+        const onBackPress = () => {
+          if (isSelectionModeEnabled()) {
+            disableSelectionMode();
+            return true;
+          } else {
+            return false;
+          }
+        };
+    
+        const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    
+        return () => subscription.remove();
+      }, [isSelectionModeEnabled, disableSelectionMode]);
+    };
 
 
     extractTasks();
     return (
-      <GestureHandlerRootView>
-      
-          <ScrollView ref={ScrollRef}>
-        <View>
-          <View style={styles.blankSpace10}></View>
+      <View style={[styles.backGround, { backgroundColor: theme.primary }]}>
+        <GestureHandlerRootView>
 
-          <View>
-            <TouchableWithoutFeedback onPress={hideTasks}>
-              <View style={styles.taskDetailsHeader}>
-                <Ionicons name='chevron-back' size={30} color={theme.accent} />
-              </View>
-            </TouchableWithoutFeedback><View style={{ justifyContent: "center", alignItems: "center" }}><View style={styles.blankSpace10} />
-              <BannerAd
-                unitId={adUnitId}
-                size={'320x50'}
-              />
-            </View>
+          <ScrollView ref={ScrollRef} style={{ height: '100%', width: '100%' }}>
+
             <View style={styles.blankSpace10}></View>
 
-            <Text style={[textStyles.secondaryTextStyle, { color: theme.text }]}>{months[new Date(date).getMonth()]} {new Date(date).getDate().toString()}</Text>
-          </View>
-          <View style={{ marginLeft: 20 }}>
-            <Text style={[textStyles.dropdownTextStyle, { color: colors.grey }]}>
-              Swipe on tasks for details
-            </Text>
-          </View>
+            <View>
+              <TouchableWithoutFeedback onPress={() => {
+                hideTasks();
+                fetchTasks();
+              }}>
+                <View style={styles.taskDetailsHeader}>
+                  <Ionicons name='chevron-back' size={30} color={theme.accent} />
+                </View>
+              </TouchableWithoutFeedback><View style={{ justifyContent: "center", alignItems: "center" }}><View style={styles.blankSpace10} />
+                <BannerAd
+                  unitId={tasksScreenAdUnitId}
+                  size={'320x50'}
+                />
+              </View>
+              <View style={styles.blankSpace10}></View>
+
+              <Text style={[textStyles.secondaryTextStyle, { color: theme.text }]}>{months[new Date(date).getMonth()]} {new Date(date).getDate().toString()}</Text>
+            </View>
+            <View style={{ marginLeft: 20 }}>
+              <Text style={[textStyles.dropdownTextStyle, { color: colors.grey }]}>
+                Swipe on tasks for details
+              </Text>
+            </View>
 
 
 
-          {
-            ShowTasks()
-          }
-          <View style={styles.blankSpace10} />
-          <View style={styles.blankSpace10} />
-          <View style={styles.blankSpace10} />
-          <View style={styles.blankSpace10} />
+            {
+              ShowTasks()
+            }
+            <View style={styles.blankSpace10} />
+            <View style={styles.blankSpace10} />
+            <View style={styles.blankSpace10} />
+            <View style={styles.blankSpace10} />
 
 
 
 
 
-        </View>
-      </ScrollView>
-        
-      </GestureHandlerRootView>
-        
-      );
 
-    
+          </ScrollView>
+
+        </GestureHandlerRootView>
+      </View>
+    );
+
+
   }
 
-
   return (
-    <View style={[styles.backGround, { backgroundColor: theme.primary }]}>
-      
-          {
-            (!showTasks) ? <CalendarScreen /> : <TasksScreen />
-          }
-        
 
-    </View>
-
+    <Stack.Navigator initialRouteName="CalendarScreen" screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="CalendarScreen" component={CalendarScreen} />
+      <Stack.Screen name="TasksScreen" component={TasksScreen} />
+    </Stack.Navigator>
 
   );
 }
-
-;
