@@ -290,6 +290,8 @@ export default function NewTaskPage({ route, navigation }: Props) {
 
         // Alright, we have a date for a task, yaay!
 
+        /// check that the date does not overlap
+
         // then, create the task!
         // ima log it for now cuz I gotta make sure it work
         console.log("added task: " + text + " on time: " + sunday_date.getFullYear() + " / " + sunday_date.getDate() + " / " + days[sunday_date.getDay()].value);
@@ -312,7 +314,9 @@ export default function NewTaskPage({ route, navigation }: Props) {
 
         if (scheduleNotification === 'true') {
           console.log('scheduled notification');
-          PushNotifications.schedulePushNotification("TimePal", text, sunday_date, { taskSubKey: current_sub_key }, current_sub_key, notice);
+          let timeString = "At " + new Date(tasksJSON[i].taskTime).getHours().toString() + " : " + new Date(tasksJSON[i].taskTime).getMinutes().toString();
+          let date = new Date(tasksJSON[i].taskTime);
+          await PushNotifications.schedulePushNotification(tasksJSON[i].taskName, timeString, date, { taskSubKey: tasksJSON[i].subKey }, tasksJSON[i].subKey, notice)
         }
         current_sub_key++;
         console.log(tasksList);
@@ -393,7 +397,7 @@ export default function NewTaskPage({ route, navigation }: Props) {
       complete_date.setMinutes(time.getMinutes());
       if (selectedDuration == 0) return false;/// TODO implement non duration tasks overlap detection
 
-      
+
       let complete_end_date = (selectedDuration != 0) ? new Date(endTime) : complete_date
       complete_end_date.setFullYear(date.getFullYear());
       complete_end_date.setMonth(date.getMonth());
@@ -448,7 +452,9 @@ export default function NewTaskPage({ route, navigation }: Props) {
     if (scheduleNotification === 'true') {
       console.log('scheduled notification');
       let notice = Number(await AsyncStorage.getItem('@NotificationNotice') || '15');
-      PushNotifications.schedulePushNotification("TimePal", text, complete_date, { taskSubKey: current_sub_key }, current_sub_key, notice);
+      let timeString = "At " + new Date(tasksJSON[current_sub_key].taskTime).getHours().toString() + " : " + new Date(tasksJSON[current_sub_key].taskTime).getMinutes().toString();
+      let date = new Date(tasksJSON[current_sub_key].taskTime);
+      await PushNotifications.schedulePushNotification(tasksJSON[current_sub_key].taskName, timeString , date, { taskSubKey: tasksJSON[current_sub_key].subKey }, tasksJSON[current_sub_key].subKey, notice)
     }
 
 
@@ -538,7 +544,7 @@ export default function NewTaskPage({ route, navigation }: Props) {
           </View>
         </View>
 
-        <Divider style={{ marginHorizontal: 20, backgroundColor: theme.accent, marginVertical: 20 }} />
+        <Divider style={{ marginHorizontal: 20, backgroundColor: theme.grey, marginVertical: 20 }} />
 
         <View >
           {(repeat) ? <View style={styles.column}>
@@ -618,7 +624,7 @@ export default function NewTaskPage({ route, navigation }: Props) {
               showEndTimePicker && <DateTimePicker mode='time' display='spinner' value={endTime} onChange={onChangeEndTime} />
             }
 
-            <Divider style={{ marginHorizontal: 20, backgroundColor: theme.accent, marginVertical: 20 }} />
+            <Divider style={{ marginHorizontal: 20, backgroundColor: theme.grey, marginVertical: 20 }} />
             <TouchableWithoutFeedback onPress={_showTimePicker}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', width: '100%' }}>
                 <AntDesign name='clockcircle' size={35} color={theme.accent} />
@@ -645,7 +651,7 @@ export default function NewTaskPage({ route, navigation }: Props) {
                   </View>
                 </View>
               </TouchableWithoutFeedback>
-              <Divider style={{ marginHorizontal: 20, backgroundColor: theme.accent, marginVertical: 20 }} />
+              <Divider style={{ marginHorizontal: 20, backgroundColor: theme.grey, marginVertical: 20 }} />
               {
                 showTimePicker && <DateTimePicker mode='time' display='spinner' value={time} onChange={onChangeTime} />
               }
@@ -677,7 +683,7 @@ export default function NewTaskPage({ route, navigation }: Props) {
           }
 
         </View>
-        <Divider style={{ marginHorizontal: 20, backgroundColor: theme.accent, marginVertical: 20 }} />
+        <Divider style={{ marginHorizontal: 20, backgroundColor: theme.grey, marginVertical: 20 }} />
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', width: '100%' }}>
           <TouchableWithoutFeedback onPress={_setAddDescription}>

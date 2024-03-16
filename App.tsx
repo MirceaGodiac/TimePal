@@ -107,10 +107,6 @@ async function registerForPushNotificationsAsync() {
       alert("If you want timepal to post notifications, enable the permission from the settings.");
       return;
     }
-    // Learn more about projectId:
-    // https://docs.expo.dev/push-notifications/push-notifications-setup/#configure-projectid
-    token = (await Notifications.getExpoPushTokenAsync({ projectId: 'bf64f3da-bf61-4a9c-9314-9421d3ed752a' })).data;
-    console.log(token);
   } else {
     alert('Must use physical device for Push Notifications');
   }

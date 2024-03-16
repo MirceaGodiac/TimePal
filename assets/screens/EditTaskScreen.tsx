@@ -158,12 +158,12 @@ export default function EditTask({ route, navigation }: Props) {
             alert('Please give a name for your task, it really wants one!');
             return;
         }
-        
+
         let stringifiedTasks = await AsyncStorage.getItem('@Tasks');
         let tasksJSON = JSON.parse(stringifiedTasks || '[]');
         date.setHours(time.getHours());
         date.setMinutes(time.getMinutes());
-        
+
 
         function dateRangeOverlaps(a_start: Date, a_end: Date, b_start: Date, b_end: Date): boolean {
             if (a_start <= b_start && b_start <= a_end)
@@ -182,7 +182,7 @@ export default function EditTask({ route, navigation }: Props) {
             if (selectedDuration == 0) return false;/// TODO implement non duration tasks overlap detection
 
             let complete_date = date;
-            
+
             complete_date.setHours(time.getHours());
             complete_date.setMinutes(time.getMinutes());
             let complete_end_date = (selectedDuration != 0) ? new Date(endTime) : complete_date
@@ -242,13 +242,13 @@ export default function EditTask({ route, navigation }: Props) {
             await Notifications.cancelScheduledNotificationAsync(tasksJSON[taskSubKey].subKey.toString());
             console.log("Complete date: " + date);
             let notice = Number(await AsyncStorage.getItem('@NotificationNotice') || '15');
-            await PushNotifications.schedulePushNotification("TimePal", text, date, { taskSubKey: tasksJSON[taskSubKey].subKey },tasksJSON[taskSubKey].subKey, notice);
+            
         }
 
         navigation.goBack()
     }
 
-    
+
 
     const UpdateMultipleTasks = async () => {
         if (text == "") {
@@ -283,8 +283,9 @@ export default function EditTask({ route, navigation }: Props) {
                 if (scheduleNotification) {
                     await Notifications.cancelScheduledNotificationAsync(tasksJSON[i].subKey.toString());
                     let notice = Number(await AsyncStorage.getItem('@NotificationNotice') || '15');
-                    console.log("Complete date: " + date);
-                    await PushNotifications.schedulePushNotification("TimePal", text, date, { taskSubKey: tasksJSON[i].subKey }, tasksJSON[i].subKey, notice);
+                    let timeString = "At " + new Date(tasksJSON[i].taskTime).getHours().toString() + " : " + new Date(tasksJSON[i].taskTime).getMinutes().toString();
+                    let date = new Date(tasksJSON[i].taskTime);
+                    await PushNotifications.schedulePushNotification(tasksJSON[i].taskName, timeString, date, { taskSubKey: tasksJSON[i].subKey }, tasksJSON[i].subKey, notice)
                 }
             }
         }
@@ -401,24 +402,24 @@ export default function EditTask({ route, navigation }: Props) {
                         <View style={styles.blankSpace1} />
                         <View style={styles.blankSpace1} />
                         {
-                            (!loadingtaskType && !taskType) ?  <View>
+                            (!loadingtaskType && !taskType) ? <View>
                                 <TouchableWithoutFeedback onPress={() => showDateMode()}>
-                                <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', width: '100%' }}>
+                                    <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', width: '100%' }}>
 
-                                    <AntDesign name='calendar' size={35} color={theme.accent} />
-                                    <View style={{ height: '100%', flexDirection: 'column' }}>
-                                        <Text style={{ color: theme.text, alignSelf: 'flex-start', marginVertical: 5 }}>
-                                            {dateMode}
-                                        </Text>
+                                        <AntDesign name='calendar' size={35} color={theme.accent} />
+                                        <View style={{ height: '100%', flexDirection: 'column' }}>
+                                            <Text style={{ color: theme.text, alignSelf: 'flex-start', marginVertical: 5 }}>
+                                                {dateMode}
+                                            </Text>
 
-                                        <View style={{ width: screenWidth * (0.7), backgroundColor: theme.accent, height: 1 }} />
+                                            <View style={{ width: screenWidth * (0.7), backgroundColor: theme.accent, height: 1 }} />
 
+                                        </View>
                                     </View>
-                                </View>
-                            </TouchableWithoutFeedback>
-                            <Divider style={{ marginHorizontal: 20, backgroundColor: theme.accent, marginVertical: 20 }} />
+                                </TouchableWithoutFeedback>
+                                <Divider style={{ marginHorizontal: 20, backgroundColor: theme.accent, marginVertical: 20 }} />
                             </View>
-                             : <View />
+                                : <View />
                         }
 
 

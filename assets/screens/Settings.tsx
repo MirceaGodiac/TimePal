@@ -24,6 +24,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Entypo } from '@expo/vector-icons';
 import { Feather } from '@expo/vector-icons';
 import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
+import * as Notifications from 'expo-notifications';
+import * as PushNotifications from '../pushnotifications'
+import { schedulePushNotification } from '../pushnotifications';
+import Spinner from 'react-native-loading-spinner-overlay';
 
 
 const SettingsAppearanceScreenAdId = __DEV__ ? TestIds.BANNER : "ca-app-pub-3850174496442778/1591286796";
@@ -60,10 +64,6 @@ export default function SettingsPage() {
       Alert.alert(`Don't know how to open this URL: ${url}`);
     }
   };
-
-  async function rescheduleNotifications() {
-    // aight les do dis step by step
-  }
 
 
   function SettingsScreen() {
@@ -320,9 +320,43 @@ export default function SettingsPage() {
   }
 
   function NotificationsScreen() {
+    /// for a loading indicator
+    const [loading, setLoading] = useState(false);
+
+    async function rescheduleNotifications() {
+      setLoading(true);
+      // aight les do dis step by step
+  
+      /// les extract the tasks
+      let stringifiedTasks = await AsyncStorage.getItem("@Tasks");
+      let tasksJSON = await JSON.parse(stringifiedTasks || '[]');
+
+      let notice = Number(await AsyncStorage.getItem('@NotificationNotice') || '15');
+
+      /// les delete all the current notifications
+      await Notifications.cancelAllScheduledNotificationsAsync();
+
+      /// now, let's reschedule
+      for(let i = 0; i < tasksJSON.length; i++)
+      {
+        let timeString = "At " + new Date(tasksJSON[i].taskTime).getHours().toString() + " : " + new Date(tasksJSON[i].taskTime).getMinutes().toString();
+        let date = new Date(tasksJSON[i].taskTime);
+        await PushNotifications.schedulePushNotification(tasksJSON[i].taskName, timeString , date, { taskSubKey: tasksJSON[i].subKey }, tasksJSON[i].subKey, notice)
+      }
+      setLoading(false);
+      let message = "Succesfully rescheduled " + tasksJSON.length.toString() + " task notifications";
+      Alert.alert("Done!", message)
+    }
     return (
       <GestureHandlerRootView>
         <View style={{ height: '100%', width: '100%', backgroundColor: themee.primary }}>
+        <Spinner
+          visible={loading}
+          textContent={'Loading...'}
+          textStyle={{
+            color: '#FFF'
+          }}
+        />
           <ScrollView>
             <View style={[{ flex: 1 }]}>
               <View style={{ height: screenHeight / 8 }}>
@@ -354,6 +388,14 @@ export default function SettingsPage() {
                   onValueChange={async (value) => {
                     setShowNotifications(value)
                     await AsyncStorage.setItem('@ShowNotifications', value.toString())
+                    if(value == true)
+                    {
+                      await rescheduleNotifications();
+                    }
+                    else
+                    {
+                      await Notifications.cancelAllScheduledNotificationsAsync();
+                    }
                   }}
                 />
               </View>
@@ -463,8 +505,10 @@ export default function SettingsPage() {
 
 
             </View>
-
-            <View style={[styles.settingsGroupButtonTop, { backgroundColor: themee.bottomNavigationBar, borderBottomLeftRadius: screenHeight / 24, borderBottomRightRadius: screenHeight / 24 }]}>
+            <TouchableOpacity onPress={async () => {
+              await rescheduleNotifications()
+            }}>
+              <View style={[styles.settingsGroupButtonTop, { backgroundColor: themee.bottomNavigationBar, borderBottomLeftRadius: screenHeight / 24, borderBottomRightRadius: screenHeight / 24 }]}>
                 <View style={{
                   justifyContent: 'center',
                   alignItems: 'center',
@@ -491,6 +535,8 @@ export default function SettingsPage() {
                 </View>
                 
               </View>
+            </TouchableOpacity>
+            
 
             <View style={styles.blankSpace10} />
             <View style={styles.blankSpace10} />
@@ -511,13 +557,6 @@ export default function SettingsPage() {
           (selectedScreen == 1) ? <AppearanceScreen /> : <NotificationsScreen />
       }
     </View>
-
-
-
-
-
-
   );
-
 }
 
